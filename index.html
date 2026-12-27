@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arena Nexus • Practice table</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080f16;color:#ecf5fc;font:14px system-ui;--a:#69efe4;--g:#ffcc87}
+header,footer,.bar,.row,nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,footer{padding:12px 3vw;background:#0d1722;border-bottom:1px solid #29404d}
+b.brand{font:italic 900 20px Arial;letter-spacing:2px}i,em,a{color:var(--a)}small,.label{font: bold 11px system-ui;text-transform:uppercase;letter-spacing:1.4px;color:#a6bcc9}
+.push{margin-left:auto}button,label.file{cursor:pointer;border:1px solid #385160;padding:9px 13px;background:#142533;color:#e9f5ff;font:600 13px system-ui;border-radius:4px}
+button:hover,label.file:hover,button:focus-visible{border-color:var(--a);color:white;background:#224451}
+button.primary{background:var(--a);color:#042427;border-color:transparent}button:disabled{opacity:.45;cursor:default}
+main{display:grid;grid-template-columns:minmax(0,1fr) 266px;max-width:1430px;margin:auto;min-height:calc(100vh - 65px)}
+#felt{background:linear-gradient(#070e1977,#04090c99),var(--mat,radial-gradient(ellipse at 50% 5%,#65372c,transparent 58%),radial-gradient(ellipse at 50% 100%,#105e61,#081723 75%));background-size:cover;background-position:center;padding:10px 4%;display:flex;flex-direction:column;justify-content:center}
+.side{--tone:var(--a);display:grid;grid-template-columns:15% 1fr 15%;gap:9px;width:100%;max-width:840px;margin:auto}
+.foe{--tone:var(--g);transform:rotate(180deg)}.foe .upright{transform:rotate(180deg)}
+.core,.piles,.life{display:grid;gap:6px}.core,.piles{grid-template-rows:repeat(2,clamp(67px,9vh,105px)) 40px}
+.life{grid-template-rows:repeat(7,1fr);gap:3px}
+.zone,.slot,.pip{background:#08111bad;box-shadow:inset 0 0 14px #75949d12;border:1px solid color-mix(in srgb,var(--tone) 32%,transparent);border-radius:3px;display:flex;align-items:center;justify-content:center;min-width:0;position:relative;padding:0}
+.zone span,.pip span,.slot span{color:var(--tone);font:bold 11px system-ui;text-transform:uppercase;letter-spacing:1px;display:block}
+.zone strong{display:block;font-size:19px;color:white}.lane{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.row{justify-content:center;flex-wrap:nowrap}.pip{width:25%;height:100%;background:linear-gradient(120deg,#0a151e,#25434b)}
+.off{filter:grayscale(1);opacity:.5}.middle{display:flex;justify-content:space-between;align-items:center;margin:9px 0;gap:7px;font-weight:700}
+.middle:before,.middle:after{content:"";height:1px;background:linear-gradient(90deg,transparent,#d5c192,transparent);flex:1}
+.profile{margin:6px auto;width:100%;max-width:840px;display:flex;align-items:center;gap:12px}
+aside{background:#0d1823;padding:19px;border-left:1px solid #29404d}h2,h3,p{margin:8px 0 14px}h2{font-size:21px}p{color:#b6cedd;line-height:1.48}hr{border:0;border-top:1px solid #2a404d;margin:18px 0}
+.card{--ink:#77efe7;background:linear-gradient(145deg,#ffffff15,transparent 60%),repeating-linear-gradient(55deg,transparent 0 10px,#ffffff08 11px 12px),linear-gradient(#0a1821,color-mix(in srgb,var(--ink) 35%,#0b1220));color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--ink);box-shadow:0 4px 9px #0007;padding:3px;font-size:12px;line-height:1.1;text-align:center;overflow-wrap:anywhere;overflow:hidden;border-radius:4px;width:100%;height:100%}
+.card b{color:var(--ink);font-size:21px}.card.rest{border-style:dashed;opacity:.7;transform:rotate(-6deg) scale(.88)}
+#hand{display:flex;gap:7px;overflow:auto;padding:6px 1px;min-height:98px}#hand button{flex:1 0 76px;max-width:128px;height:90px}
+.selected{outline:2px solid white;outline-offset:1px}#log{list-style:none;padding:0;font-size:13px;color:#b0c5d1;line-height:1.5}li{padding:6px 0;border-bottom:1px solid #223644;overflow-wrap:anywhere}
+dialog{width:min(510px,95vw);background:#0e1c29;color:white;border:1px solid #536977;border-radius:8px;padding:24px}dialog::backdrop{background:#050c13ee;backdrop-filter:blur(10px)}
+textarea{width:100%;height:100px;background:#06111c;color:white;border:1px solid #426070;padding:10px;margin:6px 0}#msg{color:var(--g);overflow-wrap:anywhere}#actions,#list{display:flex;gap:6px;flex-wrap:wrap}#list{overflow:auto;max-height:42vh}
+@media(max-width:900px){main{display:block}#felt{padding:5px 2%}aside{padding:12px}.side,.lane{gap:3px}.slot span,.zone span,.pip span{font-size:9px;letter-spacing:0}header{padding:8px}.card{font-size:10px}.card b{font-size:16px}}
+</style>
+<header><b class="brand">◈ &nbsp;ARENA <i>NEXUS</i></b><small>Standard 1v1　/　Manual</small><nav class="push"><label class="file">Playmat<input hidden type="file" accept="image/jpeg,image/png,image/webp" id="mat"></label><button onclick="clearMat()">Reset mat</button><button onclick="setup()">New match</button><button class="primary" id="online" onclick="connectUI()">Play online</button></nav></header>
+<main><section id="felt"><div id="board"></div><div id="hand"></div></section>
+<aside><small id="status">Local • Pass & play</small><h2 id="turn"></h2><nav id="controls"></nav><hr><small>Card controls</small><p id="msg" role="status"></p><div id="actions"></div><hr><small>Match log</small><ul id="log"></ul>
+<a href="https://www.unionarena-tcg.com/na/rules/" target="_blank" rel="noopener">Rules ↗</a>　<a href="https://exburst.dev/ua/en/" target="_blank" rel="noopener">ExBurst EN ↗</a></aside></main>
+<dialog id="modal"></dialog>
+<script>
+const $=id=>document.getElementById(id), modal=$('modal');
+const escapeText=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const sample=()=>Array.from({length:50},(_,i)=>['Cinder','Vale','Tempest','Lumen','Dusk','Tide','Glint','Hollow','Ember','Echo'][i%10]+' '+(1+Math.floor(i/10)));
+function parseDeck(text){
+ if(!text.trim())return sample();
+ let deck=[];
+ for(let line of text.trim().split(/\r?\n/)){
+   if(!line.trim())continue;
+   let [,count,name]=line.trim().match(/^(?:(\d+)\s*[xX]?\s+)?(.+)$/);
+   if(name.length>90||Number(count||1)>50||Number(count||1)<1)throw Error('Check card names and quantities.');
+   for(let n=Number(count||1);n;n--)deck.push(name);
+ }
+ if(deck.length!==50)throw Error('Expected 50 cards. Found '+deck.length+'.');
+ return deck;
+}
+function shuffle(d){for(let i=d.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}}
+function seat(names){
+ let deck=names.map(name=>({name,rest:false}));shuffle(deck);
+ return {deck,hand:deck.splice(0,7),life:deck.splice(0,7),front:Array(4).fill(null),energy:Array(4).fill(null),outside:[],remove:[],ap:[true,true,true]};
+}
+function game(decks){
+ if(decks.length<2||decks.length>4)throw Error('Invalid seat count');
+ return {seats:decks.map(seat),turn:0,round:1,rev:0,log:['Opening hands dealt. Manual play.']};
+}
+function view(g,id){
+ return structuredClone({...g,seats:g.seats.map((s,i)=>({...s,deck:s.deck.length,life:s.life.length,hand:i===id?s.hand:s.hand.length}))});
+}
+const lane=z=>z==='front'||z==='energy', pile=z=>['hand','outside','remove'].includes(z);
+function move(g,id,a){
+ let s=g.seats[id],{op,z,i,to,j}=a, note='';
+ if(!s||a.rev!==g.rev)throw Error('Table changed. Select again.');
+ let valid=k=>Number.isInteger(k)&&k>=0;
+ if(op==='end'&&id===g.turn){g.turn=(g.turn+1)%g.seats.length;g.round++;note='passed the turn'}
+ else if(op==='ap'&&valid(i)&&i<3){s.ap[i]=!s.ap[i];note=(s.ap[i]?'readied':'spent')+' AP '+(i+1)}
+ else if(op==='shuffle'){shuffle(s.deck);note='shuffled'}
+ else if(op==='ready'){s.ap.fill(true);for(let c of [...s.front,...s.energy])if(c)c.rest=false;note='readied the field'}
+ else if(op==='rest'&&lane(z)&&valid(i)&&s[z][i]){let c=s[z][i];c.rest=!c.rest;note=(c.rest?'rested ':'readied ')+c.name}
+ else if(op==='move'){
+   if(![lane(z),pile(z),z==='life',z==='deck'].some(Boolean))throw Error('Unknown source');
+   if(z==='life'||z==='deck')i=0;
+   if(!valid(i)||!s[z][i])throw Error('No card here.');
+   if(lane(to)){if(!valid(j)||j>3||s[to][j])throw Error('Choose an empty slot.')}
+   else if(!pile(to)&&to!=='deck'&&to!=='life')throw Error('Unknown destination');
+   if(to==='life'&&s.life.length>=7)throw Error('Life is full.');
+   let c=s[z][i];
+   if(lane(z))s[z][i]=null;else s[z].splice(i,1);
+   if(lane(to))s[to][j]=c;else{c.rest=false;if(to==='deck'||to==='life')s[to].unshift(c);else s[to].push(c)}
+   let visible=lane(to)||lane(z)||['outside','remove'].includes(z)||['outside','remove'].includes(to);
+   note=z==='deck'&&to==='hand'?'drew a card':'moved '+(visible?c.name:'a card')+' from '+z+' to '+to;
+ }else throw Error('Action unavailable.');
+ g.rev++;g.log.unshift('P'+(id+1)+' '+note);g.log.length=Math.min(8,g.log.length);
+}
+let decks=[sample(),sample()],texts=['',''],g=game(decks),me=0,state=view(g,0),sel=null,peer=null,wire=null,guest=false,connected=false,matURL;
+const btn=(name,code,cls='')=>'<button class="'+cls+'" onclick="'+code+'">'+name+'</button>';
+function show(html){modal.innerHTML=html;if(!modal.open)modal.showModal()}
+function closeBox(){modal.close();modal.innerHTML=''}
+function clearMat(){if(matURL)URL.revokeObjectURL(matURL);$('felt').style.removeProperty('--mat');$('mat').value=''}
+$('mat').onchange=e=>{let file=e.target.files[0];if(file){clearMat();matURL=URL.createObjectURL(file);$('felt').style.setProperty('--mat','url("'+matURL+'")')}};
+function face(c){
+ let n=Array.from(c.name).reduce((a,x)=>a+x.codePointAt(0),0)%5;
+ return '<div class="card '+(c.rest?'rest':'')+'" style="--ink:'+['#80eadc','#ffb985','#d5acff','#91bfff','#ffe08b'][n]+'"><b>'+['✧','◈','✦','◇','✵'][n]+'</b>'+escapeText(c.name)+(c.rest?' · REST':'')+'</div>';
+}
+function side(id){
+ let s=state.seats[id],foe=id!==me;
+ const box=(zone,k,content,cls)=>'<button class="'+cls+(sel?.z===zone&&sel.i===k&&!foe?' selected':'')+'" onclick="pick('+id+',\''+zone+'\','+k+')"><div class="upright" style="width:100%">'+content+'</div></button>';
+ const line=z=>'<div class="lane">'+s[z].map((c,k)=>box(z,k,c?face(c):'<span>'+z+' '+(k+1)+'</span>','slot')).join('')+'</div>';
+ const stack=(z,name,n)=>box(z,0,'<span>'+name+'</span><strong>'+n+'</strong>','zone');
+ let profile='<div class="profile"><b style="color:'+(foe?'var(--g)':'var(--a)')+'">P'+(id+1)+'　'+(foe?'Opponent':'You')+'</b><small>Hand '+(foe?s.hand:s.hand.length)+'　 • 　Life '+s.life+'　 • 　AP '+s.ap.filter(Boolean).length+'</small></div>';
+ let field='<div class="side '+(foe?'foe':'')+'"><div class="life">'+Array.from({length:7},(_,i)=>box('life',i,'<span>'+(i<s.life?'◆ ':'– ')+(i+1)+'</span>','zone '+(i<s.life?'':'off'))).join('')+'</div><div class="core">'+line('front')+line('energy')+'<div class="row">'+s.ap.map((on,i)=>box('ap',i,'<span>AP '+(i+1)+'</span>','pip '+(on?'':'off'))).join('')+'</div></div><div class="piles">'+stack('deck','Deck',s.deck)+stack('outside','Outside',s.outside.length)+box('remove',0,'<span>Remove '+s.remove.length+'</span>','zone')+'</div></div>';
+ return foe?profile+field:field+profile;
+}
+function render(){
+ $('status').textContent=connected?'Online • P'+(me+1):'Local • Pass & play';
+ $('turn').textContent='Turn '+state.round+'  /  P'+(state.turn+1);
+ $('board').innerHTML=side(1-me)+'<div class="middle"><small>◆　Central area　◆</small></div>'+side(me);
+ $('hand').innerHTML=state.seats[me].hand.map((c,i)=>btn(face(c),"pick("+me+",'hand',"+i+")",sel?.z==='hand'&&sel.i===i?'selected':'')).join('')||'<p>Empty hand</p>';
+ $('controls').innerHTML=btn('Draw',"send({op:'move',z:'deck',to:'hand'})",'primary')+btn('Ready all',"send({op:'ready'})")+btn('Shuffle',"send({op:'shuffle'})")+(state.turn===me?btn('End turn',"send({op:'end'})"):'')+(connected?'':btn('Switch seat','pass(1-me)'));
+ $('log').innerHTML=state.log.map(t=>'<li>'+escapeText(t)+'</li>').join('');
+ let c=sel&&state.seats[me][sel.z][sel.i];
+ $('msg').textContent=c?c.name+' • Choose an empty slot or a move.':'Choose a card, then an empty slot. Tap AP to spend it. Tap life to reveal it.';
+ $('actions').innerHTML=c?(lane(sel.z)?btn(c.rest?'Ready':'Rest',"send({...sel,op:'rest'})"):'')+['hand','outside','remove','deck','life'].filter(z=>z!==sel.z).map(z=>btn(z==='deck'?'Deck top':z[0].toUpperCase()+z.slice(1),"place('"+z+"')")).join('')+btn('Cancel','sel=null;render()'):'';
+}
+function pick(id,z,i){
+ let s=state.seats[id];
+ if(z==='outside'||z==='remove'){
+  if(sel&&id===me)return place(z);
+  show('<h2>P'+(id+1)+' • '+z+'</h2><div id="list">'+(s[z].map((c,k)=>btn(escapeText(c.name),id===me?"closeBox();pickPile('"+z+"',"+k+")":"closeBox()")).join('')||'Empty')+'</div><hr>'+btn('Close','closeBox()'));return;
+ }
+ if(id!==me){if(lane(z)&&s[z][i])$('msg').textContent=s[z][i].name;return}
+ if(z==='ap')return send({op:'ap',i});
+ if(z==='deck')return sel?place(z):send({op:'move',z,to:'hand'});
+ if(z==='life'){
+  if(sel)return place(z);
+  return show('<h2>Top life card</h2>'+btn('Reveal to outside',"closeBox();send({op:'move',z:'life',to:'outside'})")+btn('Take into hand',"closeBox();send({op:'move',z:'life',to:'hand'})")+btn('Cancel','closeBox()'));
+ }
+ if(!s[z][i])return sel?place(z,i):$('msg').textContent='Select a card first.';
+ pickPile(z,i);
+}
+function pickPile(z,i){sel={z,i};render()}
+function place(to,j){send({...sel,op:'move',to,j})}
+function pass(next){
+ me=next;sel=null;state=view(g,me);$('board').innerHTML=$('hand').innerHTML=$('actions').innerHTML=$('msg').textContent='';
+ show('<small>Private hand</small><h2>Pass to Player '+(me+1)+'</h2>'+btn('Show my hand','closeBox();render()','primary'));modal.oncancel=e=>e.preventDefault();
+}
+modal.onclose=()=>modal.oncancel=null;
+function setup(){
+ if(peer){if(!confirm('Leave this connection and reset the table?'))return;location.reload();return}
+ show('<small>Standard 1v1 • Manual</small><h2>New local match</h2><p>Use 50 English cards per player. Enter one name per line or quantities like 4x Cinder. Blank uses a sample deck. Starting replaces the current game.</p>'+[0,1].map(i=>'<label>Player '+(i+1)+'<textarea id="d'+i+'" placeholder="Sample deck">'+escapeText(texts[i])+'</textarea></label>').join('')+'<p id="error"></p>'+btn('Deal hands','deal()','primary')+btn('Cancel','closeBox()'));
+}
+function deal(){
+ try{let t=[$('d0').value,$('d1').value];decks=t.map(parseDeck);texts=t;g=game(decks);state=view(g,0);me=0;sel=null;closeBox();render()}catch(e){$('error').textContent=e.message}
+}
+function sync(){
+ state=view(g,me);if(connected)wire.send(JSON.stringify(view(g,1)));sel=null;render()
+}
+function send(a){
+ a.rev=state.rev;
+ try{
+ if(guest){wire.send(JSON.stringify(a));return}
+ move(g,me,a);if(a.op==='end'&&!connected)return pass(g.turn);sync()
+ }catch(e){$('msg').textContent=e.message}
+}
+function connectUI(){
+ if(peer){if(confirm('Disconnect and start a new local table?'))location.reload();return}
+ show('<small>Direct connection • Experimental</small><h2>Play a friend</h2><p>Host sets both decks under New match before connecting. Connecting starts a fresh deal. Share codes privately with a trusted friend only. Direct connections may expose network addresses. Uses Google STUN, no relay or paid service.</p><p>Host creates an offer. Friend pastes it below and creates a reply. Host pastes the reply here and connects.</p><textarea id="incoming" placeholder="Paste the other player’s code"></textarea><nav id="steps">'+btn('Create offer','link(false)','primary')+btn('Create reply','link(true)')+'</nav><p id="progress"></p><textarea id="outgoing" readonly placeholder="Your code appears here" onclick="this.select()"></textarea>'+btn('Select code',"$('outgoing').select()")+btn('Cancel','cancelLink()'));
+ modal.oncancel=e=>{e.preventDefault();cancelLink()}
+}
+function cancelLink(){let p=peer;peer=null;wire=null;guest=false;p?.close();closeBox()}
+function input(type){
+ let info=JSON.parse(atob($('incoming').value.trim()));
+ if(info.type!==type||typeof info.sdp!=='string')throw Error('Check code');
+ return {type,sdp:info.sdp}
+}
+function hook(ch,p){
+ if(wire)return;wire=ch;
+ ch.onopen=()=>{
+ if(p!==peer)return;connected=true;sel=null;me=guest?1:0;closeBox();$('online').textContent='Disconnect';
+ if(!guest){g=game(decks);sync()}
+ };
+ ch.onmessage=e=>{
+ if(peer!==p||typeof e.data!=='string'||e.data.length>64000)return;
+ try{
+ let data=JSON.parse(e.data);
+ if(guest){
+ if(data.error){$('msg').textContent=String(data.error);return}
+ const count=n=>Number.isInteger(n)&&n>=0&&n<=50;
+if(!Array.isArray(data.seats)||data.seats.length!==2||!Array.isArray(data.log)||!Number.isInteger(data.rev))return;
+for(const [idx,s] of data.seats.entries()){
+ if(!count(s.deck)||!count(s.life)||!(idx?Array.isArray(s.hand):count(s.hand)))return;
+ if(!['outside','remove','front','energy','ap'].every(z=>Array.isArray(s[z])&&s[z].length<=50))return;
+}
+state=data;sel=null;closeBox();render()
+ }else{if(e.data.length>512)return;move(g,1,data);sync()}
+ }catch(err){if(!guest)ch.send(JSON.stringify({error:'Invalid move or outdated view.'}))}
+ };
+ ch.onclose=()=>{if(p===peer){show('<h2>Connection closed</h2><p>This session has ended.</p>'+btn('New local game','location.reload()'));modal.oncancel=e=>e.preventDefault()}}
+}
+async function link(join){
+ try{
+ let offer=join?input('offer'):null;
+ const p=peer=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+ guest=join;$('steps').innerHTML='';$('progress').textContent='Gathering connection details…';
+ p.onconnectionstatechange=()=>{if(peer===p&&p.connectionState==='failed'&&$('progress'))$('progress').textContent='Direct connection failed. Cancel and retry on a different network.'};
+ if(join){p.ondatachannel=e=>hook(e.channel,p);await p.setRemoteDescription(offer)}
+ else hook(p.createDataChannel('table'),p);
+ await p.setLocalDescription(join?await p.createAnswer():await p.createOffer());
+ if(p.iceGatheringState!=='complete')await new Promise(done=>{p.onicegatheringstatechange=()=>{if(p.iceGatheringState==='complete')done()};setTimeout(done,8500)});
+ if(peer!==p)return;
+ $('outgoing').value=btoa(JSON.stringify(p.localDescription.toJSON()));$('incoming').value='';
+ $('progress').textContent=join?'Send this reply to the host. Keep this window open.':'Send this offer. Paste the reply above.';
+ if(!join)$('steps').innerHTML=btn('Connect','finishLink()','primary')
+ }catch(e){if($('progress'))$('progress').textContent='Setup failed. Check your offer code or browser, then cancel and retry.'}
+}
+async function finishLink(){try{await peer.setRemoteDescription(input('answer'));if($('progress'))$('progress').textContent='Connecting…'}catch{if($('progress'))$('progress').textContent='Check the reply code and retry.'}}
+render();
+</script></html>
+
