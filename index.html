@@ -480,8 +480,10 @@ function inspectCard(i){
  detailsIndex=i;let c=cards[i],src=art.get(c.id),items=variants(c),pic=picture(c);
  let select=!src&&items.length>1?'<label>Print for this browser <select id="printSelect" onchange="setPrint('+i+',this.value)">'+items.map((entry,n)=>option(n,(n?'Print '+(n+1):'Base')+' · '+entry[3].replace(/_p(\d+)$/,' · Alt $1'))).join('')+'</select></label>':'';
  editBox.innerHTML='<small>'+esc(c.series)+'</small><h2>'+esc(c.name)+'</h2>'+(pic||'<p>No artwork in this collection.</p>')+select+'<p>'+c.id+' · '+detailsLink(c)+'</p><nav><label class="file">Choose image<input hidden type="file" accept="image/png,image/jpeg,image/webp" onchange="loadImages(this.files,'+i+')"></label>'+(src?btn('Forget image','forgetArt('+i+')'):'')+(builder.open&&!c.ap?btn('Add to deck','adjust('+i+',1);editBox.close()','primary'):'')+btn('Close','editBox.close()')+'</nav><p id="imgReport" role="status"></p>';
- if(!editBox.open)editBox.showModal()
+ if(select)$('printSelect').value=String(versionFor(c));if(!editBox.open)editBox.showModal()
 }
+
+
 
 function openImages(){
  try{
