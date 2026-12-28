@@ -187,6 +187,19 @@ textarea{width:100%;height:100px;background:#06111c;color:white;border:1px solid
 .grave span strong{font-size:13px}
 #searchBox button:focus-visible,.pileGrid button:focus-visible{outline:2px solid var(--a)}
 @media(max-width:620px){.pileGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pileGrid article{padding:5px}#modal:has(.pileGrid),#searchBox{padding:10px}#searchBox p{font-size:12px}.pileGrid button,#searchBox nav button{padding:7px}.grave span{flex-wrap:wrap;font-size:8px;gap:1px}.pileBar h2{font-size:17px}}
+#publicCards:not(:empty){padding:10px;margin:6px auto 12px;background:#112334;border:1px solid #478d8d;border-radius:8px;max-width:840px;width:100%}
+#publicCards .pileBar small{color:var(--a)}
+.publicRow{display:flex;overflow:auto;gap:12px;padding:6px 0}
+.publicRow article{flex:0 0 112px;display:grid;gap:5px;align-content:start;overflow-wrap:anywhere;font-size:12px}
+.publicRow .thumb{padding:0;overflow:hidden;width:100%;cursor:zoom-in}
+.publicRow img{display:block;width:100%}
+.publicRow small{font-size:10px;letter-spacing:0}
+.slot.raided{border-color:#eec675;box-shadow:inset 4px -3px #cd9d48,inset 7px -6px #815c1a}
+.slot.raided .card{width:calc(100% - 8px);margin-left:8px;height:calc(100% - 5px)}
+.slot.raided .stackLabel{position:absolute;bottom:1px;right:1px;background:#f2cc7c;color:#2d210c;padding:2px 4px;border-radius:3px;font-size:10px;letter-spacing:0}
+#searchGrid article button:disabled{color:var(--a);opacity:.85}
+#searchGrid article>button:not(.thumb){padding:6px}
+#modal:not(:has(.pileGrid)) nav{gap:8px}
 </style>
 <div id="lobby">
 <header><b class="brand"><span aria-hidden="true">◈</span> ARENA <i>NEXUS</i></b><nav class="push"><button onclick="showBuilder()">Deck builder</button><button id="resume" hidden onclick="toTable()">Resume match</button></nav></header>
@@ -198,8 +211,8 @@ textarea{width:100%;height:100px;background:#06111c;color:white;border:1px solid
 <div class="under"><span>Unofficial fan project</span><button class="noticeLink" onclick="$('rights').showModal()">Disclaimer &amp; rights</button><a href="https://www.unionarena-tcg.com/na/rules/" target="_blank" rel="noopener">Rules ↗</a></div>
 </div></div>
 <div id="tableScreen" hidden><header><b class="brand">◈ &nbsp;ARENA <i>NEXUS</i></b><small>Standard 1v1　/　Manual</small><nav class="push"><button onclick="showBuilder()">Deck builder</button><label class="file">Playmat<input hidden type="file" accept="image/jpeg,image/png,image/webp" id="mat"></label><button onclick="clearMat()">Reset mat</button><button onclick="setup()">New match</button><button class="primary" id="online" onclick="lobbyHome()">Lobby</button></nav></header>
-<div id="opening" hidden></div><main id="fieldScreen"><section id="lens" aria-label="Card preview"></section><section id="felt"><div id="checksArea" aria-live="polite"></div><div id="board"></div><div id="hand"></div></section>
-<aside><small id="status">Local • Pass & play</small><h2 id="turn"></h2><nav id="controls"></nav><hr><small>Card controls</small><p id="msg" role="status"></p><div id="actions"></div><hr><small>Match log</small><ul id="log"></ul>
+<div id="opening" hidden></div><main id="fieldScreen"><section id="lens" aria-label="Card preview"></section><section id="felt"><div id="publicCards" aria-live="polite"></div><div id="checksArea" aria-live="polite"></div><div id="board"></div><div id="hand"></div></section>
+<aside><small id="status">Local • Pass & play</small><h2 id="turn"></h2><nav id="controls"></nav><hr><small>Card controls</small><p id="msg" role="status"></p><div id="actions"></div><hr><small>Match log</small><button id="revealHistory" hidden onclick="revealHistoryUI()">Revealed cards</button><ul id="log"></ul>
 <a href="https://www.unionarena-tcg.com/na/rules/" target="_blank" rel="noopener">Rules ↗</a>　<a href="https://exburst.dev/ua/en/" target="_blank" rel="noopener">ExBurst EN ↗</a><p style="margin:16px 0 0;font-size:12px">Unofficial fan project</p><button class="noticeLink" onclick="document.getElementById('rights').showModal()">Disclaimer &amp; rights</button></aside></main></div>
 <dialog id="searchBox" aria-label="Private deck search"></dialog><dialog id="modal"></dialog>
 <dialog id="rights" aria-labelledby="rightsTitle">
@@ -363,7 +376,7 @@ async function startShort(code){
  if(join)$('quickNote').textContent='Finding your friend…';
  try{
  await loadPeer();if(!live())return;
- const name='arena-nexus-v9-'+code;
+ const name='arena-nexus-v10-'+code;
  const p=peer=shortPeer=new Peer(join?undefined:name,{secure:true,debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}});
  guest=join;
  function attach(conn){
@@ -409,21 +422,100 @@ function game(decks){
  return {seats:decks.map(seat),turn:0,round:1,rev:0,log:['Opening hands dealt. Manual play.']};
 }
 const locations=['Deck top','Deck bottom','Hand','Sideline','Removal'];
+function cardTitle(c){return getCard(c.name)?.name||c.name}
+function isCharacter(c){let info=c&&getCard(c.name);return !!c&&(!info||info.stats[4]==='Character')}
+function revealCard(t,id,{z,i}){
+ const s=t.seats[id],search=z==='deck';
+ if(!Number.isInteger(i)||i<0||!(search?i<(s.looking||0):z==='hand'&&!s.looking&&i<s.hand.length))throw Error('Select a card in your hand or your current search.');
+ const c=s[z][i];
+ if(search){
+  s.shown??=[];
+  if(s.shown.includes(i))throw Error('Already revealed.');
+  s.shown.push(i)
+ }
+ const from=search?'search':'hand';
+ t.reveals=[{name:c.name,from,id,rev:t.rev+1},...(t.reveals||[])].slice(0,50);
+ record(t,'P'+(id+1)+' revealed '+cardTitle(c)+' from '+from+'.')
+}
+function raidCard(t,id,{z,i,to,j,front}){
+ const s=t.seats[id];
+ if(!['hand','checks'].includes(z)||!Number.isInteger(i)||i<0||!lane(to)||!Number.isInteger(j)||j<0||j>3)throw Error('Choose a Raid card and a target.');
+ const c=s[z][i],base=s[to][j];
+ if(!isCharacter(c)||!isCharacter(base)||base.base||c.base)throw Error('Choose a character without a stack.');
+ if(front!==undefined&&(to!=='energy'||!Number.isInteger(front)||front<0||front>3||s.front[front]))throw Error('Choose an empty front slot.');
+ s[z].splice(i,1);s[to][j]=null;delete c.number;
+ c.rest=false;base.rest=false;c.base=base;
+ if(front===undefined)s[to][j]=c;else s.front[front]=c;
+ record(t,'P'+(id+1)+' raided '+cardTitle(base)+' with '+cardTitle(c)+(front===undefined?'.':' and moved to front '+(front+1)+'.'))
+}
+let seenReveal=0;
+function renderReveals(){
+ const history=state.reveals||[],box=$('publicCards');
+ const fresh=history.filter(x=>x.rev>seenReveal);
+ $('revealHistory').hidden=!history.length;
+ box.innerHTML=fresh.length?'<div class="pileBar"><small>Revealed to both players</small>'+btn('Dismiss','dismissReveals()')+'</div><div class="publicRow">'+fresh.map(x=>'<article><small>P'+(x.id+1)+' · '+esc(x.from)+'</small>'+pileThumb(x)+'</article>').join('')+'</div>':''
+}
+function dismissReveals(){seenReveal=state.rev;renderReveals()}
+function revealHistoryUI(){
+ show('<div class="pileBar"><h2>Revealed cards</h2>'+btn('Close','closeBox()')+'</div><div class="pileGrid">'+(state.reveals||[]).map(x=>'<article><small>P'+(x.id+1)+' · '+esc(x.from)+'</small>'+pileThumb(x)+'</article>').join('')+'</div>')
+}
+function revealSearchButton(k){
+ return state.seats[me].shown?.includes(k)?'<button disabled>Revealed ✓</button>':btn('Reveal',"send({op:'reveal',z:'deck',i:"+k+"})")
+}
+function specialActions(c){
+ if(!c)return '';
+ let html='';
+ if(sel.z==='hand')html+=btn('Reveal',"send({...sel,op:'reveal'})");
+ if(['hand','checks'].includes(sel.z)&&isCharacter(c))html+=btn('Raid','raidDialog()','primary');
+ if(sel.z==='energy'&&isCharacter(c))html+=btn('Move up','moveUpDialog()','primary');
+ if(c.base)html+=btn('View stack','viewStack(state.seats[me][sel.z][sel.i])');
+ return html
+}
+function viewStack(c){
+ show('<div class="pileBar"><h2>Raid stack</h2>'+btn('Close','closeBox()')+'</div><div class="pileGrid">'+[c,c.base].map((v,i)=>'<article><small>'+(i?'Underneath':'Active card')+'</small>'+pileThumb(v)+'</article>').join('')+'</div>')
+}
+function frontChoices(raid){
+ const html=state.seats[me].front.map((c,i)=>c?'':btn('Front '+(i+1),raid?'commitRaid('+i+')':"closeBox();place('front',"+i+")",'primary')).join('');
+ return html||'<p>Front line full. Free a slot to move up.</p>'
+}
+function moveUpDialog(){
+ show('<h2>Move up</h2><p>Choose an empty front line slot.</p><nav>'+frontChoices(false)+btn('Cancel','closeBox()')+'</nav>')
+}
+let raidPick;
+function raidDialog(){
+ const s=state.seats[me],c=s[sel.z][sel.i];
+ let items=['energy','front'].flatMap(z=>s[z].map((v,i)=>!isCharacter(v)||v.base?'':'<article><small>'+z+' '+(i+1)+'</small>'+pileThumb(v)+btn('Choose '+z+' '+(i+1),"targetRaid('"+z+"',"+i+")",'primary')+'</article>')).join('');
+ show('<div class="pileBar"><h2>Raid · '+esc(cardTitle(c))+'</h2>'+btn('Cancel','closeBox()')+'</div><p>Choose the matching character without Raid. Check the printed requirements and handle any energy or AP costs manually.</p><div class="pileGrid">'+(items||'<p>No available characters.</p>')+'</div>')
+}
+function targetRaid(to,j){
+ const base=state.seats[me][to][j];
+ raidPick={...sel,op:'raid',to,j,rev:state.rev};
+ show('<small>Raid · '+to+' '+(j+1)+'</small><h2>'+esc(cardTitle(state.seats[me][sel.z][sel.i]))+' over '+esc(cardTitle(base))+'</h2><p>The stack becomes active.'+(to==='energy'?' Choose a front slot to move up immediately or stay on the energy line.':'')+'</p><nav>'+(to==='energy'?frontChoices(true):'')+btn(to==='energy'?'Stay in energy':'Confirm Raid','commitRaid()','primary')+btn('Back','raidDialog()')+btn('Cancel','closeBox()')+'</nav>')
+}
+function commitRaid(front){
+ closeBox();if(raidPick.rev!==state.rev)return;
+ send({...raidPick,front})
+}
+function leaveStack(to,j){
+ const c=state.seats[me][sel.z][sel.i];
+ show('<h2>Move Raid stack off the field</h2><p>Move '+esc(cardTitle(c))+' to '+esc(to==='outside'?'sideline':to)+'. Choose where to send the card underneath, '+esc(cardTitle(c.base))+'.</p><nav>'+['outside','remove','hand'].map(v=>btn(v==='outside'?'Sideline':v==='remove'?'Removal':'Hand',"closeBox();send({...sel,op:'move',to:'"+to+"',j:"+j+",baseTo:'"+v+"'})")).join('')+btn('Cancel','closeBox()')+'</nav>')
+}
+
 function deckLook(table,id,a){
  const s=table.seats[id],n=s.looking||0;
  if(a.op==='look'){
   if(n||!Number.isInteger(a.n)||a.n<1||a.n>s.deck.length)throw Error('Choose a valid card count.');
-  s.looking=a.n;return record(table,'P'+(id+1)+' checked the top '+a.n+' cards.')
+  s.shown=[];s.looking=a.n;return record(table,'P'+(id+1)+' checked the top '+a.n+' cards.')
  }
  if(!n)throw Error('No search in progress.');
- if(a.op==='cancelLook'){delete s.looking;return record(table,'P'+(id+1)+' left the deck unchanged.')}
+ if(a.op==='cancelLook'){delete s.shown;delete s.looking;return record(table,'P'+(id+1)+' left the deck unchanged.')}
  let plan=a.plan;
  if(a.op!=='finishLook'||!Array.isArray(plan)||plan.length!==n||!plan.every(v=>Number.isInteger(v)&&v>=0&&v<n*5)||new Set(plan.map(v=>Math.floor(v/5))).size!==n)throw Error('Invalid card order.');
  const buckets=[[],[],[],[],[]];
  for(let v of plan)buckets[v%5].push(s.deck[Math.floor(v/5)]);
  let [top,bottom,hand,side,removed]=buckets;
  s.deck=[...top,...s.deck.slice(n),...bottom];s.hand.push(...hand);s.outside.push(...side);s.remove.push(...removed);
- delete s.looking;
+ delete s.shown;delete s.looking;
  record(table,'P'+(id+1)+' finished search · '+buckets.map((b,i)=>b.length?locations[i]+' '+b.length:'').filter(Boolean).join(' · '))
 }
 function pileThumb(card){
@@ -455,7 +547,7 @@ function drawLook(){
  if(!list.length){
   if(searchBox.open)searchBox.close();searchBox.innerHTML='';order=[];querySeat=-1;return
  }
- if(searchBox.open&&querySeat===me&&order.length===list.length)return;
+ if(searchBox.open&&querySeat===me&&order.length===list.length){renderPlan();return}
  querySeat=me;order=list.map((_,i)=>i*5);
  searchBox.innerHTML='<div class="pileBar"><div><small>Private · P'+(me+1)+'</small><h2>Top '+list.length+' cards</h2></div>'+btn('Cancel',"send({op:'cancelLook'})")+'</div><p>Choose a destination for each card. The first card in each group goes nearest the top. Use the arrows to change order.</p><nav>Send all to '+btn('Top','assignAll(0)')+btn('Bottom','assignAll(1)')+btn('Sideline','assignAll(3)')+'</nav><div class="pileGrid" id="searchGrid"></div><div class="pileBar"><span role="status" id="planSummary"></span>'+btn('Apply changes',"send({op:'finishLook',plan:order})",'primary')+'</div>';
  renderPlan();if(!searchBox.open)searchBox.showModal()
@@ -474,21 +566,23 @@ function renderPlan(){
  let grid=$('searchGrid'),y=grid.scrollTop;
  grid.innerHTML=order.map((v,i)=>{
   let k=Math.floor(v/5),card=state.seats[me].topCards[k];
-  return '<article><div class="pileBar"><button aria-label="Move card '+(i+1)+' earlier" '+(i?'':'disabled')+' onclick="shiftLook('+i+','+(i-1)+')">←</button><small>#'+(i+1)+'</small><button aria-label="Move card '+(i+1)+' later" '+(i===order.length-1?'disabled':'')+' onclick="shiftLook('+i+','+(i+1)+')">→</button></div>'+pileThumb(card)+'<select id="dest'+i+'" aria-label="Destination for card '+(i+1)+'" onchange="assignOne('+i+',this.value)">'+locations.map((l,j)=>'<option value="'+j+'" '+(v%5===j?'selected':'')+'>'+l+'</option>').join('')+'</select></article>'
+  return '<article><div class="pileBar"><button aria-label="Move card '+(i+1)+' earlier" '+(i?'':'disabled')+' onclick="shiftLook('+i+','+(i-1)+')">←</button><small>#'+(i+1)+'</small><button aria-label="Move card '+(i+1)+' later" '+(i===order.length-1?'disabled':'')+' onclick="shiftLook('+i+','+(i+1)+')">→</button></div>'+pileThumb(card)+revealSearchButton(k)+'<select id="dest'+i+'" aria-label="Destination for card '+(i+1)+'" onchange="assignOne('+i+',this.value)">'+locations.map((l,j)=>'<option value="'+j+'" '+(v%5===j?'selected':'')+'>'+l+'</option>').join('')+'</select></article>'
  }).join('');
  grid.scrollTop=y;summarizePlan()
 }
 
 function view(g,id){
- return structuredClone({...g,seats:g.seats.map((s,i)=>({...s,topCards:i===id&&s.looking?s.deck.slice(0,s.looking):[],deck:s.deck.length,life:s.life.length,slots:s.life.map((c,i)=>c.number||i+1),checks:s.checks||[],hand:i===id?s.hand:s.hand.length}))});
+ return structuredClone({...g,seats:g.seats.map((s,i)=>({...s,shown:i===id?s.shown:undefined,topCards:i===id&&s.looking?s.deck.slice(0,s.looking):[],deck:s.deck.length,life:s.life.length,slots:s.life.map((c,i)=>c.number||i+1),checks:s.checks||[],hand:i===id?s.hand:s.hand.length}))});
 }
 const lane=z=>z==='front'||z==='energy', pile=z=>['hand','outside','remove','checks'].includes(z);
 function move(g,id,a){
  let s=g.seats[id],{op,z,i,to,j}=a, note='';
  if(!s||a.rev!==g.rev)throw Error('Table changed. Select again.');
  if(g.phase&&g.phase!=='play')return opening(g,id,a);
+ if(op==='reveal')return revealCard(g,id,a);
  if(['look','finishLook','cancelLook'].includes(op))return deckLook(g,id,a);
  if(s.looking)throw Error('Finish your deck search first.');
+ if(op==='raid')return raidCard(g,id,a);
  if(op==='damage'){
   const t=g.seats[a.target];
   if(!Number.isInteger(a.target)||!t||!Number.isInteger(a.number))throw Error('Choose a life card.');
@@ -512,11 +606,13 @@ function move(g,id,a){
    else if(!pile(to)&&to!=='deck'&&to!=='life')throw Error('Unknown destination');
    if(to==='life'&&s.life.length>=7)throw Error('Life is full.');
    let c=s[z][i];
+   if(c.base&&!lane(to)&&!['outside','remove','hand'].includes(a.baseTo))throw Error('Choose where the base goes.');
    if(to==='life'){
     let free=[1,2,3,4,5,6,7].filter(n=>!s.life.some(card=>card.number===n));
     if(j!==undefined&&!free.includes(j+1))throw Error('Select an empty life slot.');
     c.number=j===undefined?free[0]:j+1
    }else delete c.number;
+   if(c.base&&!lane(to)){s[a.baseTo].push(c.base);delete c.base}
    if(lane(z))s[z][i]=null;else s[z].splice(i,1);
    if(lane(to))s[to][j]=c;else{c.rest=false;if(to==='deck'||to==='life')s[to].unshift(c);else s[to].push(c)}
    let visible=z==='checks'||lane(to)||lane(z)||['outside','remove'].includes(z)||['outside','remove'].includes(to);
@@ -538,7 +634,7 @@ function face(c){
 function side(id){
  let s=state.seats[id],foe=id!==me;
  const box=(zone,k,content,cls)=>'<button class="'+cls+(sel?.z===zone&&sel.i===k&&!foe?' selected':'')+'" onclick="pick('+id+',\''+zone+'\','+k+')"><div class="upright" style="width:100%">'+content+'</div></button>';
- const line=z=>'<div class="lane">'+s[z].map((c,k)=>box(z,k,c?face(c):'<span>'+z+' '+(k+1)+'</span>','slot')).join('')+'</div>';
+ const line=z=>'<div class="lane">'+s[z].map((c,k)=>box(z,k,c?face(c)+(c.base?'<span class="stackLabel">Raid ×2</span>':''):'<span>'+z+' '+(k+1)+'</span>',c?.base?'slot raided':'slot')).join('')+'</div>';
  const stack=(z,name,n)=>box(z,0,'<span>'+name+'</span><strong>'+n+'</strong>','zone');
  let profile='<div class="profile"><b style="color:'+(foe?'var(--g)':'var(--a)')+'">P'+(id+1)+'　'+(foe?'Opponent':'You')+'</b><small>Hand '+(foe?s.hand:s.hand.length)+'　 • 　Life '+s.life+'　 • 　AP '+s.ap.filter(Boolean).length+'</small></div>';
  let field='<div class="side '+(foe?'foe':'')+'"><div class="life">'+Array.from({length:7},(_,i)=>lifeSlot(s,i,foe,id)).join('')+'</div><div class="core">'+line('front')+line('energy')+'<div class="row">'+s.ap.map((on,i)=>box('ap',i,'<span>AP '+(i+1)+'</span>','pip '+(on?'':'off'))).join('')+'</div></div><div class="piles">'+stack('deck','Deck',s.deck)+box('outside',0,pileFace(s,'outside','Sideline'),'zone grave')+box('remove',0,'<span>Remove '+s.remove.length+'</span>','zone')+'</div></div>';
@@ -547,8 +643,8 @@ function side(id){
 function render(){
  const pre=!!state.phase&&state.phase!=='play';
  $('opening').hidden=!pre;$('fieldScreen').hidden=pre;
- if(pre){clearPreview();$('hand').innerHTML=$('board').innerHTML=$('checksArea').innerHTML='';showOpening();return}
- $('opening').innerHTML='';checkPanel();drawLook();
+ if(pre){seenReveal=0;$('publicCards').innerHTML='';clearPreview();$('hand').innerHTML=$('board').innerHTML=$('checksArea').innerHTML='';showOpening();return}
+ $('opening').innerHTML='';checkPanel();drawLook();renderReveals();
  $('status').textContent=connected?'Online • P'+(me+1):'Local • Pass & play';
  $('turn').textContent='Turn '+state.round+'  /  P'+(state.turn+1);
  $('board').innerHTML=side(1-me)+'<div class="middle"><small>◆　Central area　◆</small></div>'+side(me);
@@ -557,7 +653,7 @@ function render(){
  $('log').innerHTML=state.log.map(t=>'<li>'+escapeText(t)+'</li>').join('');
  let c=sel&&state.seats[me][sel.z][sel.i];
  $('msg').textContent=c?c.name+' • Choose an empty slot or a move.':'Choose a card, then an empty slot. Tap AP to spend it. Tap life to reveal it.';
- $('actions').innerHTML=c?(lane(sel.z)?btn(c.rest?'Ready':'Rest',"send({...sel,op:'rest'})"):'')+['hand','outside','remove','deck','life'].filter(z=>z!==sel.z).map(z=>btn(z==='deck'?'Deck top':z==='outside'?'Sideline':z[0].toUpperCase()+z.slice(1),"place('"+z+"')")).join('')+btn('Cancel','sel=null;render()'):'';if(c&&getCard(c.name))$('actions').innerHTML+=btn('Inspect','inspectCard('+getCard(c.name).idx+')','primary');
+ $('actions').innerHTML=c?(lane(sel.z)?btn(c.rest?'Ready':'Rest',"send({...sel,op:'rest'})"):'')+['hand','outside','remove','deck','life'].filter(z=>z!==sel.z).map(z=>btn(z==='deck'?'Deck top':z==='outside'?'Sideline':z[0].toUpperCase()+z.slice(1),"place('"+z+"')")).join('')+btn('Cancel','sel=null;render()'):'';$('actions').innerHTML+=specialActions(c);if(c&&getCard(c.name))$('actions').innerHTML+=btn('Inspect','inspectCard('+getCard(c.name).idx+')','primary');
 }
 function pick(id,z,i){
  let s=state.seats[id];
@@ -566,14 +662,14 @@ function pick(id,z,i){
   if(sel&&id===me)return place(z);
   return browsePile(id,z);
  }
- if(id!==me){if(lane(z)&&s[z][i]){let c=getCard(s[z][i].name);if(c)inspectCard(c.idx);else $('msg').textContent=s[z][i].name}return}
+ if(id!==me){if(lane(z)&&s[z][i]){if(s[z][i].base)return viewStack(s[z][i]);let c=getCard(s[z][i].name);if(c)inspectCard(c.idx);else $('msg').textContent=s[z][i].name}return}
  if(z==='ap')return send({op:'ap',i});
  if(z==='deck')return sel?place(z):send({op:'move',z,to:'hand'});
  if(!s[z][i])return sel?place(z,i):$('msg').textContent='Select a card first.';
  pickPile(z,i);
 }
 function pickPile(z,i){sel={z,i};render()}
-function place(to,j){send({...sel,op:'move',to,j})}
+function place(to,j){if(!lane(to)&&state.seats[me][sel.z][sel.i]?.base)return leaveStack(to,j);send({...sel,op:'move',to,j})}
 function pass(next){clearPreview();
  $('opening').innerHTML='';
  me=next;sel=null;state=view(g,me);$('board').innerHTML=$('hand').innerHTML=$('actions').innerHTML=$('msg').textContent='';
@@ -587,8 +683,8 @@ function setup(){
 function deal(){
  try{let t=[$('d0').value,$('d1').value];t=t.map((v,i)=>v.trim()?v:practice[i]);decks=t.map(parseDeck);texts=t;g=prepareGame(decks);state=view(g,0);me=0;sel=null;closeBox();render()}catch(e){$('error').textContent=e.message}
 }
-function sync(){if(modal.open&&modal.querySelector?.('.pileGrid'))closeBox();
- state=view(g,me);if(connected)wire.send(JSON.stringify(view(g,1)));sel=null;render()
+function sync(){if(modal.open)closeBox();
+ state=view(g,me);if(connected)wire.send(JSON.stringify(view(g,1)));if(state.reveals?.[0]?.rev!==state.rev)sel=null;render()
 }
 function send(a){
  a.rev=state.rev;
@@ -631,7 +727,7 @@ for(const [idx,s] of data.seats.entries()){
  if(!count(s.deck)||!count(s.life)||!(idx?Array.isArray(s.hand):count(s.hand)))return;
  if(!Array.isArray(s.topCards)||s.topCards.length>50||!Array.isArray(s.slots)||!['checks','outside','remove','front','energy','ap'].every(z=>Array.isArray(s[z])&&s[z].length<=50))return;
 }
-state=data;sel=null;closeBox();if(!playing){if(builder.open)builder.close();if(editBox.open)editBox.close();toTable()}else render()
+state=data;if(state.reveals?.[0]?.rev!==state.rev)sel=null;closeBox();if(!playing){if(builder.open)builder.close();if(editBox.open)editBox.close();toTable()}else render()
  }else{if(e.data.length>512)return;move(g,1,data);sync()}
  }catch(err){if(!guest)ch.send(JSON.stringify({error:'Invalid move or outdated view.'}))}
  };
