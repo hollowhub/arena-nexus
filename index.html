@@ -165,6 +165,28 @@ textarea{width:100%;height:100px;background:#06111c;color:white;border:1px solid
 @media(max-width:1100px){#fieldScreen{grid-template-columns:240px minmax(0,1fr) 205px}#fieldScreen aside{padding:12px}#lens{padding:10px}}
 @media(max-width:900px){#lens{display:none}#lens.filled{display:block;position:fixed;top:8px;right:8px;z-index:20;width:min(43vw,276px);max-height:52dvh;border:1px solid #4b8991;box-shadow:0 6px 22px #0009;border-radius:9px;pointer-events:none}#lens .lensTop{margin:0 0 6px}#lens .lensTop button,#lens .largeArt{pointer-events:auto}#lens img{max-height:35dvh}#lens b{font-size:13px}#lens p,#lens>small{display:none}#lens .largeArt{margin:0 0 6px}.lensTop small{font-size:9px}}
 
+#modal:has(.pileGrid),#searchBox{width:min(1050px,96vw);max-height:94dvh;padding:18px}
+#searchBox[open],#modal[open]:has(.pileGrid){display:flex;flex-direction:column;gap:12px}
+.pileBar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pileBar h2,#searchBox p{margin:0}
+.pileGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(157px,1fr));gap:10px;overflow:auto;min-height:0;padding:2px;align-content:start}
+.pileGrid article{display:flex;flex-direction:column;gap:7px;padding:8px;background:#122839;border:1px solid #2b4658;border-radius:8px;min-width:0}
+.pileGrid b{overflow-wrap:anywhere;font-size:13px}
+.pileGrid small{font-size:10px;letter-spacing:.3px;color:#a9d2db}
+.pileGrid .thumb,.noPic{width:100%;aspect-ratio:432/604;padding:0;overflow:hidden;background:#081723;cursor:zoom-in}
+.pileGrid .thumb img{display:block;width:100%;height:100%;object-fit:contain}
+.pileGrid select,#lookCount{background:#091824;color:white;border:1px solid #456476;border-radius:5px;padding:9px;font:inherit;min-width:0}
+.pileGrid select,.pileGrid article>button:last-child:not(.thumb){margin-top:auto}
+#lookCount{display:block;margin:12px 0;font-size:22px;width:100%}
+#planSummary{font-size:13px;color:var(--a)}
+#searchBox .primary{white-space:nowrap}
+.grave .upright{height:100%;position:relative;display:flex;justify-content:center;align-items:center;overflow:hidden}
+.grave img{height:100%;max-width:100%;object-fit:contain}
+.grave span{background:#061521ec;display:flex;align-items:center;justify-content:center;gap:4px;padding:3px;width:100%}
+.grave img+span{position:absolute;bottom:0}
+.grave span strong{font-size:13px}
+#searchBox button:focus-visible,.pileGrid button:focus-visible{outline:2px solid var(--a)}
+@media(max-width:620px){.pileGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.pileGrid article{padding:5px}#modal:has(.pileGrid),#searchBox{padding:10px}#searchBox p{font-size:12px}.pileGrid button,#searchBox nav button{padding:7px}.grave span{flex-wrap:wrap;font-size:8px;gap:1px}.pileBar h2{font-size:17px}}
 </style>
 <div id="lobby">
 <header><b class="brand"><span aria-hidden="true">◈</span> ARENA <i>NEXUS</i></b><nav class="push"><button onclick="showBuilder()">Deck builder</button><button id="resume" hidden onclick="toTable()">Resume match</button></nav></header>
@@ -179,7 +201,7 @@ textarea{width:100%;height:100px;background:#06111c;color:white;border:1px solid
 <div id="opening" hidden></div><main id="fieldScreen"><section id="lens" aria-label="Card preview"></section><section id="felt"><div id="checksArea" aria-live="polite"></div><div id="board"></div><div id="hand"></div></section>
 <aside><small id="status">Local • Pass & play</small><h2 id="turn"></h2><nav id="controls"></nav><hr><small>Card controls</small><p id="msg" role="status"></p><div id="actions"></div><hr><small>Match log</small><ul id="log"></ul>
 <a href="https://www.unionarena-tcg.com/na/rules/" target="_blank" rel="noopener">Rules ↗</a>　<a href="https://exburst.dev/ua/en/" target="_blank" rel="noopener">ExBurst EN ↗</a><p style="margin:16px 0 0;font-size:12px">Unofficial fan project</p><button class="noticeLink" onclick="document.getElementById('rights').showModal()">Disclaimer &amp; rights</button></aside></main></div>
-<dialog id="modal"></dialog>
+<dialog id="searchBox" aria-label="Private deck search"></dialog><dialog id="modal"></dialog>
 <dialog id="rights" aria-labelledby="rightsTitle">
 <form method="dialog" style="float:right"><button aria-label="Close disclaimer">Close</button></form>
 <small>Arena Nexus • Fan project</small>
@@ -341,7 +363,7 @@ async function startShort(code){
  if(join)$('quickNote').textContent='Finding your friend…';
  try{
  await loadPeer();if(!live())return;
- const name='arena-nexus-v7-'+code;
+ const name='arena-nexus-v9-'+code;
  const p=peer=shortPeer=new Peer(join?undefined:name,{secure:true,debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}});
  guest=join;
  function attach(conn){
@@ -386,14 +408,87 @@ function game(decks){
  if(decks.length<2||decks.length>4)throw Error('Invalid seat count');
  return {seats:decks.map(seat),turn:0,round:1,rev:0,log:['Opening hands dealt. Manual play.']};
 }
+const locations=['Deck top','Deck bottom','Hand','Sideline','Removal'];
+function deckLook(table,id,a){
+ const s=table.seats[id],n=s.looking||0;
+ if(a.op==='look'){
+  if(n||!Number.isInteger(a.n)||a.n<1||a.n>s.deck.length)throw Error('Choose a valid card count.');
+  s.looking=a.n;return record(table,'P'+(id+1)+' checked the top '+a.n+' cards.')
+ }
+ if(!n)throw Error('No search in progress.');
+ if(a.op==='cancelLook'){delete s.looking;return record(table,'P'+(id+1)+' left the deck unchanged.')}
+ let plan=a.plan;
+ if(a.op!=='finishLook'||!Array.isArray(plan)||plan.length!==n||!plan.every(v=>Number.isInteger(v)&&v>=0&&v<n*5)||new Set(plan.map(v=>Math.floor(v/5))).size!==n)throw Error('Invalid card order.');
+ const buckets=[[],[],[],[],[]];
+ for(let v of plan)buckets[v%5].push(s.deck[Math.floor(v/5)]);
+ let [top,bottom,hand,side,removed]=buckets;
+ s.deck=[...top,...s.deck.slice(n),...bottom];s.hand.push(...hand);s.outside.push(...side);s.remove.push(...removed);
+ delete s.looking;
+ record(table,'P'+(id+1)+' finished search · '+buckets.map((b,i)=>b.length?locations[i]+' '+b.length:'').filter(Boolean).join(' · '))
+}
+function pileThumb(card){
+ const c=getCard(card.name);
+ if(!c)return '<div class="noPic">'+esc(card.name)+'</div>';
+ return '<button class="thumb" aria-label="Enlarge '+esc(c.name)+'" onclick="inspectCard('+c.idx+')">'+(picture(c)||'<span>'+esc(c.name)+'</span>')+'</button><b>'+esc(c.name)+'</b><small>'+esc(c.id)+'</small>'
+}
+function pileFace(s,z,label){
+ let c=getCard(s[z].at(-1)?.name||'');
+ return (c?picture(c):'')+'<span>'+label+' <strong>'+s[z].length+'</strong></span>'
+}
+function browsePile(id,z){
+ const list=state.seats[id][z];
+ const items=list.map((c,k)=>'<article>'+pileThumb(c)+(id===me?btn('Select card',"closeBox();pickPile('"+z+"',"+k+")"):'')+'</article>').reverse();
+ show('<div class="pileBar"><h2>P'+(id+1)+' · '+(z==='outside'?'Sideline':'Removal')+' ('+list.length+')</h2>'+btn('Close','closeBox()')+'</div><div class="pileGrid">'+(items.join('')||'<p>No cards here yet.</p>')+'</div>')
+}
+function askLook(){
+ const n=state.seats[me].deck;
+ if(!n)return;
+ show('<small>Private deck search</small><h2>Search top X</h2><form id="lookForm" onsubmit="startLook();return false"><label for="lookCount">How many cards? ('+n+' remaining)</label><input id="lookCount" type="number" inputmode="numeric" min="1" max="'+n+'" value="'+Math.min(n,5)+'" required autofocus><p>Only your screen shows the cards. Your opponent sees the count.</p><nav><button class="primary">Search</button><button type="button" onclick="closeBox()">Cancel</button></nav></form>');
+ $('lookCount').select()
+}
+function startLook(){let n=Number($('lookCount').value);closeBox();send({op:'look',n})}
+let order=[],querySeat=-1;
+const searchBox=$('searchBox');
+searchBox.oncancel=e=>{e.preventDefault();send({op:'cancelLook'})};
+function drawLook(){
+ const list=state.seats[me].topCards||[];
+ if(!list.length){
+  if(searchBox.open)searchBox.close();searchBox.innerHTML='';order=[];querySeat=-1;return
+ }
+ if(searchBox.open&&querySeat===me&&order.length===list.length)return;
+ querySeat=me;order=list.map((_,i)=>i*5);
+ searchBox.innerHTML='<div class="pileBar"><div><small>Private · P'+(me+1)+'</small><h2>Top '+list.length+' cards</h2></div>'+btn('Cancel',"send({op:'cancelLook'})")+'</div><p>Choose a destination for each card. The first card in each group goes nearest the top. Use the arrows to change order.</p><nav>Send all to '+btn('Top','assignAll(0)')+btn('Bottom','assignAll(1)')+btn('Sideline','assignAll(3)')+'</nav><div class="pileGrid" id="searchGrid"></div><div class="pileBar"><span role="status" id="planSummary"></span>'+btn('Apply changes',"send({op:'finishLook',plan:order})",'primary')+'</div>';
+ renderPlan();if(!searchBox.open)searchBox.showModal()
+}
+function assignAll(v){order=order.map(k=>k-k%5+v);renderPlan()}
+function assignOne(i,v){order[i]=order[i]-order[i]%5+Number(v);summarizePlan()}
+function summarizePlan(){
+ $('planSummary').textContent=locations.map((name,i)=>{let n=order.filter(x=>x%5===i).length;return n?name+' '+n:''}).filter(Boolean).join(' · ')
+}
+function shiftLook(i,j){
+ if(j<0||j>=order.length)return;
+ [order[i],order[j]]=[order[j],order[i]];renderPlan();
+ $('dest'+j).focus({preventScroll:true});$('dest'+j).scrollIntoView({block:'nearest'})
+}
+function renderPlan(){
+ let grid=$('searchGrid'),y=grid.scrollTop;
+ grid.innerHTML=order.map((v,i)=>{
+  let k=Math.floor(v/5),card=state.seats[me].topCards[k];
+  return '<article><div class="pileBar"><button aria-label="Move card '+(i+1)+' earlier" '+(i?'':'disabled')+' onclick="shiftLook('+i+','+(i-1)+')">←</button><small>#'+(i+1)+'</small><button aria-label="Move card '+(i+1)+' later" '+(i===order.length-1?'disabled':'')+' onclick="shiftLook('+i+','+(i+1)+')">→</button></div>'+pileThumb(card)+'<select id="dest'+i+'" aria-label="Destination for card '+(i+1)+'" onchange="assignOne('+i+',this.value)">'+locations.map((l,j)=>'<option value="'+j+'" '+(v%5===j?'selected':'')+'>'+l+'</option>').join('')+'</select></article>'
+ }).join('');
+ grid.scrollTop=y;summarizePlan()
+}
+
 function view(g,id){
- return structuredClone({...g,seats:g.seats.map((s,i)=>({...s,deck:s.deck.length,life:s.life.length,slots:s.life.map((c,i)=>c.number||i+1),checks:s.checks||[],hand:i===id?s.hand:s.hand.length}))});
+ return structuredClone({...g,seats:g.seats.map((s,i)=>({...s,topCards:i===id&&s.looking?s.deck.slice(0,s.looking):[],deck:s.deck.length,life:s.life.length,slots:s.life.map((c,i)=>c.number||i+1),checks:s.checks||[],hand:i===id?s.hand:s.hand.length}))});
 }
 const lane=z=>z==='front'||z==='energy', pile=z=>['hand','outside','remove','checks'].includes(z);
 function move(g,id,a){
  let s=g.seats[id],{op,z,i,to,j}=a, note='';
  if(!s||a.rev!==g.rev)throw Error('Table changed. Select again.');
  if(g.phase&&g.phase!=='play')return opening(g,id,a);
+ if(['look','finishLook','cancelLook'].includes(op))return deckLook(g,id,a);
+ if(s.looking)throw Error('Finish your deck search first.');
  if(op==='damage'){
   const t=g.seats[a.target];
   if(!Number.isInteger(a.target)||!t||!Number.isInteger(a.number))throw Error('Choose a life card.');
@@ -446,19 +541,19 @@ function side(id){
  const line=z=>'<div class="lane">'+s[z].map((c,k)=>box(z,k,c?face(c):'<span>'+z+' '+(k+1)+'</span>','slot')).join('')+'</div>';
  const stack=(z,name,n)=>box(z,0,'<span>'+name+'</span><strong>'+n+'</strong>','zone');
  let profile='<div class="profile"><b style="color:'+(foe?'var(--g)':'var(--a)')+'">P'+(id+1)+'　'+(foe?'Opponent':'You')+'</b><small>Hand '+(foe?s.hand:s.hand.length)+'　 • 　Life '+s.life+'　 • 　AP '+s.ap.filter(Boolean).length+'</small></div>';
- let field='<div class="side '+(foe?'foe':'')+'"><div class="life">'+Array.from({length:7},(_,i)=>lifeSlot(s,i,foe,id)).join('')+'</div><div class="core">'+line('front')+line('energy')+'<div class="row">'+s.ap.map((on,i)=>box('ap',i,'<span>AP '+(i+1)+'</span>','pip '+(on?'':'off'))).join('')+'</div></div><div class="piles">'+stack('deck','Deck',s.deck)+stack('outside','Sideline',s.outside.length)+box('remove',0,'<span>Remove '+s.remove.length+'</span>','zone')+'</div></div>';
+ let field='<div class="side '+(foe?'foe':'')+'"><div class="life">'+Array.from({length:7},(_,i)=>lifeSlot(s,i,foe,id)).join('')+'</div><div class="core">'+line('front')+line('energy')+'<div class="row">'+s.ap.map((on,i)=>box('ap',i,'<span>AP '+(i+1)+'</span>','pip '+(on?'':'off'))).join('')+'</div></div><div class="piles">'+stack('deck','Deck',s.deck)+box('outside',0,pileFace(s,'outside','Sideline'),'zone grave')+box('remove',0,'<span>Remove '+s.remove.length+'</span>','zone')+'</div></div>';
  return foe?profile+field:field+profile;
 }
 function render(){
  const pre=!!state.phase&&state.phase!=='play';
  $('opening').hidden=!pre;$('fieldScreen').hidden=pre;
  if(pre){clearPreview();$('hand').innerHTML=$('board').innerHTML=$('checksArea').innerHTML='';showOpening();return}
- $('opening').innerHTML='';checkPanel();
+ $('opening').innerHTML='';checkPanel();drawLook();
  $('status').textContent=connected?'Online • P'+(me+1):'Local • Pass & play';
  $('turn').textContent='Turn '+state.round+'  /  P'+(state.turn+1);
  $('board').innerHTML=side(1-me)+'<div class="middle"><small>◆　Central area　◆</small></div>'+side(me);
  $('hand').innerHTML=state.seats[me].hand.map((c,i)=>btn(face(c),"pick("+me+",'hand',"+i+")",sel?.z==='hand'&&sel.i===i?'selected':'')).join('')||'<p>Empty hand</p>';
- $('controls').innerHTML=btn('Draw',"send({op:'move',z:'deck',to:'hand'})",'primary')+btn('Ready all',"send({op:'ready'})")+btn('Shuffle',"send({op:'shuffle'})")+(state.turn===me?btn('End turn',"send({op:'end'})"):'')+(connected?'':btn('Switch seat','pass(1-me)'));
+ $('controls').innerHTML=btn('Draw',"send({op:'move',z:'deck',to:'hand'})",'primary')+'<button '+(state.seats[me].deck?'':'disabled')+' onclick="askLook()">Search top X</button>'+btn('Ready all',"send({op:'ready'})")+btn('Shuffle',"send({op:'shuffle'})")+(state.turn===me?btn('End turn',"send({op:'end'})"):'')+(connected?'':btn('Switch seat','pass(1-me)'));
  $('log').innerHTML=state.log.map(t=>'<li>'+escapeText(t)+'</li>').join('');
  let c=sel&&state.seats[me][sel.z][sel.i];
  $('msg').textContent=c?c.name+' • Choose an empty slot or a move.':'Choose a card, then an empty slot. Tap AP to spend it. Tap life to reveal it.';
@@ -469,7 +564,7 @@ function pick(id,z,i){
  if(z==='life')return lifeChoice(id,i);
  if(z==='outside'||z==='remove'){
   if(sel&&id===me)return place(z);
-  show('<h2>P'+(id+1)+' • '+z+'</h2><div id="list">'+(s[z].map((c,k)=>btn(escapeText(c.name),id===me?"closeBox();pickPile('"+z+"',"+k+")":"closeBox()")).join('')||'Empty')+'</div><hr>'+btn('Close','closeBox()'));return;
+  return browsePile(id,z);
  }
  if(id!==me){if(lane(z)&&s[z][i]){let c=getCard(s[z][i].name);if(c)inspectCard(c.idx);else $('msg').textContent=s[z][i].name}return}
  if(z==='ap')return send({op:'ap',i});
@@ -492,7 +587,7 @@ function setup(){
 function deal(){
  try{let t=[$('d0').value,$('d1').value];t=t.map((v,i)=>v.trim()?v:practice[i]);decks=t.map(parseDeck);texts=t;g=prepareGame(decks);state=view(g,0);me=0;sel=null;closeBox();render()}catch(e){$('error').textContent=e.message}
 }
-function sync(){
+function sync(){if(modal.open&&modal.querySelector?.('.pileGrid'))closeBox();
  state=view(g,me);if(connected)wire.send(JSON.stringify(view(g,1)));sel=null;render()
 }
 function send(a){
@@ -529,18 +624,18 @@ function hook(ch,p){
  try{
  let data=JSON.parse(e.data);if(data.room){roomMessage(data);return}if(!guest&&!playing)return;
  if(guest){
- if(data.error){$('msg').textContent=String(data.error);return}
+ if(data.error){$('msg').textContent=String(data.error);if(searchBox.open)$('planSummary').textContent='Table changed. Please retry.';return}
  const count=n=>Number.isInteger(n)&&n>=0&&n<=50;
 if(!Array.isArray(data.seats)||data.seats.length!==2||!Array.isArray(data.log)||!Number.isInteger(data.rev))return;
 for(const [idx,s] of data.seats.entries()){
  if(!count(s.deck)||!count(s.life)||!(idx?Array.isArray(s.hand):count(s.hand)))return;
- if(!Array.isArray(s.slots)||!['checks','outside','remove','front','energy','ap'].every(z=>Array.isArray(s[z])&&s[z].length<=50))return;
+ if(!Array.isArray(s.topCards)||s.topCards.length>50||!Array.isArray(s.slots)||!['checks','outside','remove','front','energy','ap'].every(z=>Array.isArray(s[z])&&s[z].length<=50))return;
 }
 state=data;sel=null;closeBox();if(!playing){if(builder.open)builder.close();if(editBox.open)editBox.close();toTable()}else render()
  }else{if(e.data.length>512)return;move(g,1,data);sync()}
  }catch(err){if(!guest)ch.send(JSON.stringify({error:'Invalid move or outdated view.'}))}
  };
- ch.onclose=()=>{if(p===peer){show('<h2>Connection closed</h2><p>This session has ended.</p>'+btn('New local game','location.reload()'));modal.oncancel=e=>e.preventDefault()}}
+ ch.onclose=()=>{if(p===peer){if(editBox.open)editBox.close();if(searchBox.open)searchBox.close();show('<h2>Connection closed</h2><p>This session has ended.</p>'+btn('New local game','location.reload()'));modal.oncancel=e=>e.preventDefault()}}
 }
 async function link(join){
  try{
