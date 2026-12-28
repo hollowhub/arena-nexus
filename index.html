@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Arena Nexus • Practice table</title>
+<title>Arena Nexus • Match lobby</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080f16;color:#ecf5fc;font:14px system-ui;--a:#69efe4;--g:#ffcc87}
 header,footer,.bar,.row,nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,footer{padding:12px 3vw;background:#0d1722;border-bottom:1px solid #29404d}
@@ -90,11 +90,61 @@ textarea{width:100%;height:100px;background:#06111c;color:white;border:1px solid
 #groups i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;box-shadow:0 0 0 1px #0004}
 #currentFilters:not(:empty){display:block;white-space:nowrap;overflow:auto;color:var(--a);padding:0 0 9px;font-size:12px}
 #editBox .stats{color:#a9eddf;font-size:14px;line-height:1.6}
-#rights{width:min(640px,94vw);max-height:90dvh;line-height:1.5}#rights h3{color:var(--a);font-size:15px;margin-top:18px}#rights h2{clear:both}button.noticeLink{color:#a5eae4;background:transparent;text-decoration:underline;text-underline-offset:3px;border:none;padding:6px}aside .noticeLink{display:block;margin-top:12px}#builder .noticeLink{font-size:12px}#builder .print.printed{height:clamp(150px,19vh,218px);background:#070f19}#builder .printed img{object-fit:contain}#builder .nameLine{font-size:12px;color:#eef9ff;line-height:1.3}#editBox{width:min(560px,96vw)}#editBox img{max-height:55dvh;object-fit:contain}#printSelect{background:#102434;border:1px solid #4a6574;color:white;padding:7px;max-width:100%}.card.art.rest{outline:2px dashed #ffc97a}#hand .card.art img{height:80px}</style>
-<header><b class="brand">◈ &nbsp;ARENA <i>NEXUS</i></b><small>Standard 1v1　/　Manual</small><nav class="push"><button onclick="showBuilder()">Deck builder</button><label class="file">Playmat<input hidden type="file" accept="image/jpeg,image/png,image/webp" id="mat"></label><button onclick="clearMat()">Reset mat</button><button onclick="setup()">New match</button><button class="primary" id="online" onclick="connectUI()">Play online</button></nav></header>
+#rights{width:min(640px,94vw);max-height:90dvh;line-height:1.5}#rights h3{color:var(--a);font-size:15px;margin-top:18px}#rights h2{clear:both}button.noticeLink{color:#a5eae4;background:transparent;text-decoration:underline;text-underline-offset:3px;border:none;padding:6px}aside .noticeLink{display:block;margin-top:12px}#builder .noticeLink{font-size:12px}#builder .print.printed{height:clamp(150px,19vh,218px);background:#070f19}#builder .printed img{object-fit:contain}#builder .nameLine{font-size:12px;color:#eef9ff;line-height:1.3}#editBox{width:min(560px,96vw)}#editBox img{max-height:55dvh;object-fit:contain}#printSelect{background:#102434;border:1px solid #4a6574;color:white;padding:7px;max-width:100%}.card.art.rest{outline:2px dashed #ffc97a}#hand .card.art img{height:80px}[hidden]{display:none!important}
+#lobby{min-height:100dvh;background:radial-gradient(ellipse at 75% 0,#153d49 0,transparent 53%),linear-gradient(125deg,#07151f,#08111f 68%,#111a2b)}
+#lobby header{background:#091420dd;padding:16px max(4vw,calc((100vw - 1040px)/2));border-bottom:1px solid #26414e}
+#lobby .brand span{color:var(--a);font-style:normal}
+.hub{max-width:1100px;margin:auto;padding:0 30px 24px}
+.banner{position:relative;isolation:isolate;overflow:hidden;padding:clamp(32px,6vh,72px) 0 30px}
+.banner small,#occupancy{color:var(--a)}
+.banner h1{margin:8px 0 0;font:italic 900 clamp(36px,5vw,66px)/1 Arial;text-transform:uppercase;letter-spacing:-.045em}
+#showcase{position:absolute;right:6%;top:24px;width:310px;height:220px;z-index:-1;filter:drop-shadow(0 4px 14px #031019)}
+#showcase img{position:absolute;width:132px;top:25px;transform:rotate(-16deg);border-radius:7px;box-shadow:0 0 0 1px #ffffff55,0 0 20px #0009}
+#showcase img:nth-child(2){right:0;transform:rotate(15deg)}
+#showcase img:last-child{left:29%;top:0;transform:rotate(-2deg)}
+#roomTabs{gap:0;background:#0c1c29;border:1px solid #294756;border-radius:8px;overflow:hidden}
+#roomTabs button{flex:1;padding:15px 4px;border:0;border-radius:0;border-bottom:3px solid transparent;background:transparent;color:#b2c9d6}
+#roomTabs button[aria-pressed=true]{background:#15373f;border-color:var(--a);color:var(--a)}
+#roomTabs button:hover{background:#193447}
+.roomGrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.roomGrid section{background:#0d1b29e8;border:1px solid #294252;border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:15px}
+.roomHead,.under,.seatTop,#roomButtons{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.roomHead h2{font-size:18px;margin:0}
+#modes,#seating{display:grid;gap:10px}
+#modes button,.chair{padding:15px;border:1px solid #2b4457;border-radius:7px;background:#112334;text-align:left}
+#modes button{display:grid;grid-template-columns:20px 1fr auto;gap:5px 10px;align-items:center;font-size:15px}
+#modes button:disabled{opacity:1}
+#modes button:before{content:'';width:13px;height:13px;border:1px solid #627e93;border-radius:50%}
+#modes button[aria-pressed=true]{background:linear-gradient(110deg,#123a42,#102634);border-color:var(--a)}
+#modes button[aria-pressed=true]:before{background:var(--a);box-shadow:inset 0 0 0 3px #12303a;border-color:var(--a)}
+#modes button:hover:enabled{border-color:var(--a)}
+#modes span{grid-column:2/-1;color:#b8cbd7;font:400 13px/1.45 system-ui}
+#modes small,.seatTop small{font-size:10px;letter-spacing:1px}
+#lobby .ready{color:var(--a)}
+.chair select{width:100%;background:#091622;border:1px solid #3a5568;border-radius:4px;color:#edf8ff;padding:9px;margin-top:10px}
+.chair{min-width:0;overflow-wrap:anywhere}
+#roomHint{color:#b3cada;line-height:1.45;font-size:13px}
+#roomButtons{margin-top:auto}
+#roomButtons button{padding:12px}
+#roomButtons .primary{flex:1}
+.under{justify-content:flex-end;color:#91a9ba;font-size:12px;margin-top:14px;flex-wrap:wrap}
+.under span{margin-right:auto}
+#lobby :focus-visible{outline:2px solid #fff;outline-offset:-3px}
+@media(max-width:760px){.hub{padding:0 14px 16px}.roomGrid{grid-template-columns:1fr;gap:12px;margin-top:12px}.roomGrid section{padding:14px}.banner{padding:28px 0}.banner small{font-size:9px}#showcase{right:-55px;transform:scale(.56);transform-origin:top right;opacity:.75}#roomTabs button{font-size:12px}#lobby header{padding:12px}#lobby .brand{font-size:16px}#modes button{padding:12px}.banner h1{font-size:clamp(25px,7.5vw,42px)}}
+</style>
+<div id="lobby">
+<header><b class="brand"><span aria-hidden="true">◈</span> ARENA <i>NEXUS</i></b><nav class="push"><button onclick="showBuilder()">Deck builder</button><button id="resume" hidden onclick="toTable()">Resume match</button></nav></header>
+<div class="hub">
+<div class="banner"><small>Standard &nbsp; / &nbsp; 1v1 &nbsp; / &nbsp; English</small><h1>Match lobby</h1><div id="showcase" aria-hidden="true"></div></div>
+<nav id="roomTabs" aria-label="Room type"></nav>
+<div class="roomGrid"><section><div class="roomHead"><h2>Gameplay</h2><small id="modeOwner"></small></div><div id="modes"></div></section>
+<section><div class="roomHead"><h2>Players</h2><small id="occupancy"></small></div><div id="seating"></div><div id="roomHint" role="status"></div><div id="roomButtons"></div></section></div>
+<div class="under"><span>Unofficial fan project</span><button class="noticeLink" onclick="$('rights').showModal()">Disclaimer &amp; rights</button><a href="https://www.unionarena-tcg.com/na/rules/" target="_blank" rel="noopener">Rules ↗</a></div>
+</div></div>
+<div id="tableScreen" hidden><header><b class="brand">◈ &nbsp;ARENA <i>NEXUS</i></b><small>Standard 1v1　/　Manual</small><nav class="push"><button onclick="showBuilder()">Deck builder</button><label class="file">Playmat<input hidden type="file" accept="image/jpeg,image/png,image/webp" id="mat"></label><button onclick="clearMat()">Reset mat</button><button onclick="setup()">New match</button><button class="primary" id="online" onclick="lobbyHome()">Lobby</button></nav></header>
 <main><section id="felt"><div id="board"></div><div id="hand"></div></section>
 <aside><small id="status">Local • Pass & play</small><h2 id="turn"></h2><nav id="controls"></nav><hr><small>Card controls</small><p id="msg" role="status"></p><div id="actions"></div><hr><small>Match log</small><ul id="log"></ul>
-<a href="https://www.unionarena-tcg.com/na/rules/" target="_blank" rel="noopener">Rules ↗</a>　<a href="https://exburst.dev/ua/en/" target="_blank" rel="noopener">ExBurst EN ↗</a><p style="margin:16px 0 0;font-size:12px">Unofficial fan project</p><button class="noticeLink" onclick="document.getElementById('rights').showModal()">Disclaimer &amp; rights</button></aside></main>
+<a href="https://www.unionarena-tcg.com/na/rules/" target="_blank" rel="noopener">Rules ↗</a>　<a href="https://exburst.dev/ua/en/" target="_blank" rel="noopener">ExBurst EN ↗</a><p style="margin:16px 0 0;font-size:12px">Unofficial fan project</p><button class="noticeLink" onclick="document.getElementById('rights').showModal()">Disclaimer &amp; rights</button></aside></main></div>
 <dialog id="modal"></dialog>
 <dialog id="rights" aria-labelledby="rightsTitle">
 <form method="dialog" style="float:right"><button aria-label="Close disclaimer">Close</button></form>
@@ -113,7 +163,7 @@ textarea{width:100%;height:100px;background:#06111c;color:white;border:1px solid
 </dialog>
 <dialog id="builder" aria-label="Deck builder">
 <header><h2>Deck builder</h2><small>English • <a target="_blank" rel="noopener" href="https://exburst.dev/ua/en/cardlist">ExBurst catalog ↗</a></small>
-<button class="noticeLink" onclick="document.getElementById('rights').showModal()">Disclaimer &amp; rights</button><button class="push" onclick="builder.close()">Back to table</button></header>
+<button class="noticeLink" onclick="document.getElementById('rights').showModal()">Disclaimer &amp; rights</button><button class="push" onclick="builder.close()">Done</button></header>
 <div class="columns"><section>
 <div class="tools"><input class="grow" id="search" type="search" aria-label="Search by name or ID" placeholder="Search by name or ID" oninput="filterCards()">
 <select class="grow" id="titles" aria-label="Title" onchange="setsForTitle();filterCards()"></select>
@@ -257,10 +307,13 @@ function send(a){
 }
 function connectUI(){
  if(peer){if(confirm('Disconnect and start a new local table?'))location.reload();return}
- show('<small>Direct connection • Experimental</small><h2>Play a friend</h2><p>Host sets both decks under New match before connecting. Connecting starts a fresh deal. Share codes privately with a trusted friend only. Direct connections may expose network addresses. Uses Google STUN, no relay or paid service.</p><p>Host creates an offer. Friend pastes it below and creates a reply. Host pastes the reply here and connects.</p><textarea id="incoming" placeholder="Paste the other player’s code"></textarea><nav id="steps">'+btn('Create offer','link(false)','primary')+btn('Create reply','link(true)')+'</nav><p id="progress"></p><textarea id="outgoing" readonly placeholder="Your code appears here" onclick="this.select()"></textarea>'+btn('Select code',"$('outgoing').select()")+btn('Cancel','cancelLink()'));
+ const joining=roomType===2;
+ show('<small>Private 1v1 · Direct connection</small><h2>'+(joining?'Join a room':'Invite a friend')+'</h2><p>'+(joining?'Paste the host’s invite below. Create a reply and send it back to the host.':'Send the invite to your friend, then paste their reply below and connect.')+'</p><p>Share codes only with a trusted friend. Direct connections may expose network addresses. Uses Google STUN without a relay. Some networks may block connections.</p><textarea id="incoming" aria-label="Incoming code" placeholder="Paste '+(joining?'invite':'reply')+' code"></textarea><nav id="steps">'+(joining?btn('Create reply','link(true)','primary'):'')+'</nav><p id="progress" role="status"></p><textarea id="outgoing" aria-label="Outgoing code" readonly placeholder="Your code appears here" onclick="this.select()"></textarea>'+btn('Copy code','copyInvite()')+btn('Cancel','cancelLink()'));
+ if(!joining)link(false);
  modal.oncancel=e=>{e.preventDefault();cancelLink()}
 }
-function cancelLink(){let p=peer;peer=null;wire=null;guest=false;p?.close();closeBox()}
+async function copyInvite(){let el=$("outgoing");if(!el.value)return;el.select();try{await navigator.clipboard.writeText(el.value);$("progress").textContent="Code copied. Keep this window open."}catch{$("progress").textContent="Code selected. Copy it manually."}}
+function cancelLink(){modal.oncancel=null;let p=peer;peer=null;wire=null;guest=false;p?.close();closeBox()}
 function input(type){
  let info=JSON.parse(atob($('incoming').value.trim()));
  if(info.type!==type||typeof info.sdp!=='string')throw Error('Check code');
@@ -270,12 +323,12 @@ function hook(ch,p){
  if(wire)return;wire=ch;
  ch.onopen=()=>{
  if(p!==peer)return;connected=true;sel=null;me=guest?1:0;closeBox();$('online').textContent='Disconnect';
- if(!guest){g=game(decks);sync()}
+ modal.oncancel=null;locked=[false,false];playing=false;paintRoom();if(!guest)announceRoom()
  };
  ch.onmessage=e=>{
  if(peer!==p||typeof e.data!=='string'||e.data.length>64000)return;
  try{
- let data=JSON.parse(e.data);
+ let data=JSON.parse(e.data);if(data.room){roomMessage(data);return}if(!guest&&!playing)return;
  if(guest){
  if(data.error){$('msg').textContent=String(data.error);return}
  const count=n=>Number.isInteger(n)&&n>=0&&n<=50;
@@ -284,7 +337,7 @@ for(const [idx,s] of data.seats.entries()){
  if(!count(s.deck)||!count(s.life)||!(idx?Array.isArray(s.hand):count(s.hand)))return;
  if(!['outside','remove','front','energy','ap'].every(z=>Array.isArray(s[z])&&s[z].length<=50))return;
 }
-state=data;sel=null;closeBox();render()
+state=data;sel=null;closeBox();if(!playing)toTable();else render()
  }else{if(e.data.length>512)return;move(g,1,data);sync()}
  }catch(err){if(!guest)ch.send(JSON.stringify({error:'Invalid move or outdated view.'}))}
  };
@@ -300,7 +353,7 @@ async function link(join){
  else hook(p.createDataChannel('table'),p);
  await p.setLocalDescription(join?await p.createAnswer():await p.createOffer());
  if(p.iceGatheringState!=='complete')await new Promise(done=>{p.onicegatheringstatechange=()=>{if(p.iceGatheringState==='complete')done()};setTimeout(done,8500)});
- if(peer!==p)return;
+ if(peer!==p||connected)return;
  $('outgoing').value=btoa(JSON.stringify(p.localDescription.toJSON()));$('incoming').value='';
  $('progress').textContent=join?'Send this reply to the host. Keep this window open.':'Send this offer. Paste the reply above.';
  if(!join)$('steps').innerHTML=btn('Connect','finishLink()','primary')
@@ -391,7 +444,7 @@ function saveList(){
 }
 function equip(i){
  if(countDraft()!==50||peer)return;
- texts[i]=listText(true);decks[i]=parseDeck(texts[i]);say('P'+(i+1)+' deck set for the next deal. Close and choose New match, or start Play online.')
+ texts[i]=listText(true);decks[i]=parseDeck(texts[i]);say('P'+(i+1)+' deck set for the next deal. Return to the lobby or choose New match.')
 }
 function selectSaved(i){
  let d=book[$('saved'+i).value];if(d)$('d'+i).value=d.items.map(([id,n])=>n+'x '+itemText(byCode.get(id))).join('\n')
@@ -577,6 +630,76 @@ function namedFace(c,rest){
  return '<div class="card'+style+'" title="'+esc(c.name)+'"><span class="nm">'+esc(c.name)+'</span><code>'+c.id+'</code>'+(rest?'REST':'')+'</div>'
 }
 readBook();openImages();
+
+const roomTypes=['Pass & play','Host room','Join room'];
+const playModes=[['Manual','Move cards, spend AP and resolve effects yourself.'],['Semi-automatic','Automate turn steps and game rules. Resolve card effects yourself.'],['Automatic','Automate game rules and card effects. Choose targets and responses.']];
+let roomType=0,mode=0,locked=[false,false],playing=false,hasMatch=false,remoteDeck=null;
+function toTable(){
+ $('lobby').hidden=true;$('tableScreen').hidden=false;hasMatch=true;playing=true;render()
+}
+function lobbyHome(){
+ if(peer){if(confirm('Leave the online match and disconnect?'))location.reload();return}
+ playing=false;$('lobby').hidden=false;$('tableScreen').hidden=true;paintRoom()
+}
+function roomDeck(i){return texts[i]?parseDeck(texts[i]):sample()}
+function deckSelector(i){
+ const saved=book.map((d,j)=>({j,name:d.name,text:d.items.map(([id,q])=>q+'x '+itemText(byCode.get(id))).join('\n'),valid:d.items.reduce((a,[,n])=>a+n,0)===50&&d.items.every(([id])=>!byCode.get(id).ap)})).filter(d=>d.valid);
+ let selected=saved.find(x=>x.text===texts[i]);
+ return '<select aria-label="Player '+(i+1)+' deck" onchange="pickDeck('+i+',this.value)">'+option('','Sample deck')+(texts[i]&&!selected?'<option selected value="custom">Equipped deck</option>':'')+saved.map(x=>'<option '+(selected===x?'selected ':'')+'value="'+x.j+'">'+esc(x.name)+'</option>').join('')+'</select>'
+}
+function pickDeck(i,v){
+ if(v==='custom')return;
+ texts[i]=v===''?'':book[Number(v)].items.map(([id,n])=>n+'x '+itemText(byCode.get(id))).join('\n');
+ decks[i]=roomDeck(i);if(connected){locked[me]=false;announceRoom()}paintRoom()
+}
+function chooseRoom(i){if(peer)return;roomType=i;mode=0;paintRoom()}
+function chooseMode(i){
+ if(roomType===2||i===mode)return;
+ mode=i;locked=[false,false];remoteDeck=null;announceRoom();paintRoom()
+}
+function paintRoom(){
+ const local=roomType===0,join=roomType===2;
+ $('resume').hidden=!hasMatch||!!peer;
+ $('roomTabs').innerHTML=roomTypes.map((t,i)=>'<button aria-pressed="'+(roomType===i)+'" '+(peer?'disabled':'')+' onclick="chooseRoom('+i+')">'+t+'</button>').join('');
+ $('modeOwner').textContent=join?'Host chooses':local?'Local':'Host controls';
+ $('modes').innerHTML=playModes.map(([name,desc],i)=>'<button '+(join?'disabled ':'')+'aria-pressed="'+(i===mode&&(!join||connected))+'" onclick="chooseMode('+i+')">'+name+'<small class="'+(i?'':'ready')+'">'+(i?'Planned':'Playable')+'</small><span>'+desc+'</span></button>').join('');
+ $('occupancy').textContent=local?'Same device':connected?'2 / 2 connected':join?'Not connected':'1 / 2 connected';
+ $('seating').innerHTML=[0,1].map(i=>{
+ const mine=local||i===(join?1:0);
+ const status=local?'Local':locked[i]?'Ready':connected?'Not ready':mine?'You':'Waiting';
+ return '<div class="chair"><div class="seatTop"><b>P'+(i+1)+' &nbsp; '+(local?'Player '+(i+1):i?'Guest':'Host')+(!local&&mine?' · You':'')+'</b><small class="'+(locked[i]?'ready':'')+'">'+status+'</small></div>'+(mine?deckSelector(i):'')+'</div>'
+ }).join('');
+ let hint=local?'Choose saved 50-card decks or try sample decks. Pass the device between turns.':connected?'Both players must be ready. Changing the mode clears both ready checks.':join?'Paste the host’s invite code and send your reply back.':'Invite one friend with a private connection code. Your browser hosts the match.';
+ if(!local)hint+=' The host receives both deck lists when you ready up.';
+ if(mode)hint='This mode is planned. '+(join?'The host must choose Manual to play.':'Select Manual to start a playable match.');
+ $('roomHint').textContent=hint;
+ const action=(title,fn,disabled=false)=>'<button class="primary" '+(disabled?'disabled ':'')+'onclick="'+fn+'">'+title+'</button>';
+ $('roomButtons').innerHTML=local?action('Start match','beginRoom()',mode!==0):!connected?action(join?'Enter invite code':'Create room','connectUI()'):btn('Leave','leaveRoom()')+action(locked[me]?'Unready':'Ready','toggleReady()',!!mode)+(join?'':action('Start match','beginRoom()',!!mode||!locked.every(Boolean)))
+}
+function leaveRoom(){if(confirm('Disconnect from this room?'))location.reload()}
+function announceRoom(){
+ if(!connected||playing)return;
+ wire.send(JSON.stringify(guest?{room:'ready',mode,ready:locked[1],deck:locked[1]?roomDeck(1):null}:{room:'settings',mode,locked}))
+}
+function toggleReady(){if(!connected||mode||playing)return;locked[me]=!locked[me];announceRoom();paintRoom()}
+function roomMessage(data){
+ if(playing||!connected)return;
+ if(guest&&data.room==='settings'&&[0,1,2].includes(data.mode)&&Array.isArray(data.locked)&&data.locked.length===2&&data.locked.every(x=>typeof x==='boolean')){
+  mode=data.mode;locked=data.locked;paintRoom()
+ }else if(!guest&&data.room==='ready'&&data.mode===mode&&!mode){
+  let d=data.deck;
+  if(data.ready&&(!Array.isArray(d)||d.length!==50||!d.every(s=>typeof s==='string'&&s.length<=160&&s.trim())))return;
+  locked[1]=data.ready===true;remoteDeck=locked[1]?d:null;announceRoom();paintRoom()
+ }
+}
+function beginRoom(){
+ if(mode||guest||playing||roomType&&(!connected||!locked.every(Boolean)||!remoteDeck))return;
+ if(hasMatch&&!confirm('Replace the paused match with a new deal?'))return;
+ decks=[roomDeck(0),connected?remoteDeck:roomDeck(1)];g=game(decks);me=0;sel=null;sync();toTable()
+}
+$('showcase').innerHTML=['UE01BT/BLC-1-041','UE01ST/BLC-1-104','UEX07BT/AOT-2-067'].map(id=>picture(byCode.get(id))).join('');
+builder.addEventListener?.('close',()=>{if(!playing)paintRoom()});
+lobbyHome();
 
 render();
 </script></html>
