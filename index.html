@@ -150,6 +150,21 @@ textarea{width:100%;height:100px;background:#06111c;color:white;border:1px solid
 .hit{display:flex;gap:10px;align-items:center}.hit>button{flex:0 0 96px;padding:0}.hit p,.hit h3{margin:5px 0}.hit small,.verdict{color:var(--g)}.hit button{padding:7px}
 @media(max-width:700px){.startHand>*{width:22%}.hit>button{flex-basis:72px}.hit button{font-size:12px}.side .zone span{letter-spacing:0;font-size:9px}.side .card{padding:0}}
 
+#fieldScreen{max-width:1860px;grid-template-columns:clamp(272px,23vw,396px) minmax(0,1fr) clamp(216px,18vw,270px)}
+#lens{align-self:start;position:sticky;top:0;min-width:0;background:linear-gradient(165deg,#132d3c,#09141f);border-right:1px solid #2d495b;padding:16px;overflow:auto;max-height:100dvh}
+.lensTop{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:12px}
+.lensTop button{font-size:11px;padding:5px 9px}
+.lensHint{display:grid;place-content:center;text-align:center;aspect-ratio:432/604;padding:18px;border:1px dashed #3d6776;border-radius:10px}
+#lens small{color:var(--a);letter-spacing:1px}
+#lens .largeArt{display:block;width:100%;margin:0 auto 14px;background:#091622;padding:0;overflow:hidden;border:1px solid #547481;border-radius:8px;cursor:zoom-in}
+#lens img{display:block;width:100%;max-height:65dvh;object-fit:contain}
+#lens b{display:block;font-size:18px;margin-bottom:6px;overflow-wrap:anywhere}
+#lens p{margin:8px 0;font-size:13px}
+#hand{min-width:0}#hand button{padding:2px}
+#fieldScreen aside{min-width:0}
+@media(max-width:1100px){#fieldScreen{grid-template-columns:240px minmax(0,1fr) 205px}#fieldScreen aside{padding:12px}#lens{padding:10px}}
+@media(max-width:900px){#lens{display:none}#lens.filled{display:block;position:fixed;top:8px;right:8px;z-index:20;width:min(43vw,276px);max-height:52dvh;border:1px solid #4b8991;box-shadow:0 6px 22px #0009;border-radius:9px;pointer-events:none}#lens .lensTop{margin:0 0 6px}#lens .lensTop button,#lens .largeArt{pointer-events:auto}#lens img{max-height:35dvh}#lens b{font-size:13px}#lens p,#lens>small{display:none}#lens .largeArt{margin:0 0 6px}.lensTop small{font-size:9px}}
+
 </style>
 <div id="lobby">
 <header><b class="brand"><span aria-hidden="true">◈</span> ARENA <i>NEXUS</i></b><nav class="push"><button onclick="showBuilder()">Deck builder</button><button id="resume" hidden onclick="toTable()">Resume match</button></nav></header>
@@ -161,7 +176,7 @@ textarea{width:100%;height:100px;background:#06111c;color:white;border:1px solid
 <div class="under"><span>Unofficial fan project</span><button class="noticeLink" onclick="$('rights').showModal()">Disclaimer &amp; rights</button><a href="https://www.unionarena-tcg.com/na/rules/" target="_blank" rel="noopener">Rules ↗</a></div>
 </div></div>
 <div id="tableScreen" hidden><header><b class="brand">◈ &nbsp;ARENA <i>NEXUS</i></b><small>Standard 1v1　/　Manual</small><nav class="push"><button onclick="showBuilder()">Deck builder</button><label class="file">Playmat<input hidden type="file" accept="image/jpeg,image/png,image/webp" id="mat"></label><button onclick="clearMat()">Reset mat</button><button onclick="setup()">New match</button><button class="primary" id="online" onclick="lobbyHome()">Lobby</button></nav></header>
-<div id="opening" hidden></div><main id="fieldScreen"><section id="felt"><div id="checksArea" aria-live="polite"></div><div id="board"></div><div id="hand"></div></section>
+<div id="opening" hidden></div><main id="fieldScreen"><section id="lens" aria-label="Card preview"></section><section id="felt"><div id="checksArea" aria-live="polite"></div><div id="board"></div><div id="hand"></div></section>
 <aside><small id="status">Local • Pass & play</small><h2 id="turn"></h2><nav id="controls"></nav><hr><small>Card controls</small><p id="msg" role="status"></p><div id="actions"></div><hr><small>Match log</small><ul id="log"></ul>
 <a href="https://www.unionarena-tcg.com/na/rules/" target="_blank" rel="noopener">Rules ↗</a>　<a href="https://exburst.dev/ua/en/" target="_blank" rel="noopener">ExBurst EN ↗</a><p style="margin:16px 0 0;font-size:12px">Unofficial fan project</p><button class="noticeLink" onclick="document.getElementById('rights').showModal()">Disclaimer &amp; rights</button></aside></main></div>
 <dialog id="modal"></dialog>
@@ -195,7 +210,7 @@ textarea{width:100%;height:100px;background:#06111c;color:white;border:1px solid
 <div class="line"><b id="qty" class="count"></b><span class="push chip" id="checks"></span></div>
 <progress id="meter" max="50" value="0"></progress>
 <div id="cardsInDeck" class="stack"></div>
-<p class="note">AP is separate. Check format legality before play. Set a deck for the next deal, then choose New match.</p>
+<p class="note">AP is separate. Check format legality before play. Equip a 50-card deck for your next match.</p>
 <div class="line"><button id="use1" class="grow" onclick="equip(0)">Set for P1</button><button id="use2" class="grow" onclick="equip(1)">Set for P2</button></div></section></div>
 <footer><label class="file">Add my images<input type="file" hidden multiple accept="image/jpeg,image/png,image/webp" id="batch" onchange="loadImages(this.files)"></label><span id="info" role="status" class="grow">7,306 prints · Select a card to enlarge or switch artwork. Personal images override the shared art on this device.</span></footer>
 </dialog><dialog id="editBox"></dialog>
@@ -203,7 +218,13 @@ textarea{width:100%;height:100px;background:#06111c;color:white;border:1px solid
 <script>
 const $=id=>document.getElementById(id), modal=$('modal');
 const escapeText=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const sample=()=>Array.from({length:50},(_,i)=>['Cinder','Vale','Tempest','Lumen','Dusk','Tide','Glint','Hollow','Ember','Echo'][i%10]+' '+(1+Math.floor(i/10)));
+const practiceNames=['Bleach · Purple','Attack on Titan · Red'];
+const lists=[
+ ['UE01BT/BLC-1-',34,39,40,41,45,46,47,52,53,64,66,37,38],
+ ['UE10BT/AOT-1-',75,78,85,90,76,86,91,88,89,92,99,97,84]
+];
+const practice=lists.map(([prefix,...nums])=>nums.map((n,i)=>(i===12?2:4)+'x '+prefix+String(n).padStart(3,'0')).join('\n'));
+function sample(i=0){return parseDeck(practice[i%2])}
 function prepareGame(decks){
  const gameState=game(decks);
  for(const s of gameState.seats){
@@ -408,7 +429,7 @@ function move(g,id,a){
  }else throw Error('Action unavailable.');
  g.rev++;g.log.unshift('P'+(id+1)+' '+note);g.log.length=Math.min(8,g.log.length);
 }
-let decks=[sample(),sample()],texts=['',''],g=game(decks),me=0,state=view(g,0),sel=null,peer=null,wire=null,guest=false,connected=false,matURL;
+let decks=[sample(),sample(1)],texts=practice.slice(),g=game(decks),me=0,state=view(g,0),sel=null,peer=null,wire=null,guest=false,connected=false,matURL;
 const btn=(name,code,cls='')=>'<button class="'+cls+'" onclick="'+code+'">'+name+'</button>';
 function show(html){modal.innerHTML=html;if(!modal.open)modal.showModal()}
 function closeBox(){modal.close();modal.innerHTML=''}
@@ -431,7 +452,7 @@ function side(id){
 function render(){
  const pre=!!state.phase&&state.phase!=='play';
  $('opening').hidden=!pre;$('fieldScreen').hidden=pre;
- if(pre){$('hand').innerHTML=$('board').innerHTML=$('checksArea').innerHTML='';showOpening();return}
+ if(pre){clearPreview();$('hand').innerHTML=$('board').innerHTML=$('checksArea').innerHTML='';showOpening();return}
  $('opening').innerHTML='';checkPanel();
  $('status').textContent=connected?'Online • P'+(me+1):'Local • Pass & play';
  $('turn').textContent='Turn '+state.round+'  /  P'+(state.turn+1);
@@ -458,7 +479,7 @@ function pick(id,z,i){
 }
 function pickPile(z,i){sel={z,i};render()}
 function place(to,j){send({...sel,op:'move',to,j})}
-function pass(next){
+function pass(next){clearPreview();
  $('opening').innerHTML='';
  me=next;sel=null;state=view(g,me);$('board').innerHTML=$('hand').innerHTML=$('actions').innerHTML=$('msg').textContent='';
  show('<small>Private hand</small><h2>Pass to Player '+(me+1)+'</h2>'+btn('Show my hand','closeBox();render()','primary'));modal.oncancel=e=>e.preventDefault();
@@ -466,10 +487,10 @@ function pass(next){
 modal.onclose=()=>modal.oncancel=null;
 function setup(){
  if(peer){if(!confirm('Leave this connection and reset the table?'))return;location.reload();return}
- show('<small>Standard 1v1 • Manual</small><h2>New local match</h2><p>Use 50 English cards per player. Enter one name per line or quantities like 4x Cinder. Blank uses a sample deck. Starting replaces the current game.</p>'+[0,1].map(i=>'<label>Player '+(i+1)+' <select aria-label="Saved deck for P'+(i+1)+'" id="saved'+i+'" onchange="selectSaved('+i+')">'+bookOptions(true)+'</select><textarea id="d'+i+'" placeholder="Sample deck">'+escapeText(texts[i])+'</textarea></label>').join('')+'<p id="error"></p>'+btn('Start setup','deal()','primary')+btn('Cancel','closeBox()'));
+ show('<small>Standard 1v1 • Manual</small><h2>New local match</h2><p>Use 50 English cards per player. Enter one name per line or quantities like 4x UE10BT/AOT-1-085. Blank uses a practice deck. Starting replaces the current game.</p>'+[0,1].map(i=>'<label>Player '+(i+1)+' <select aria-label="Saved deck for P'+(i+1)+'" id="saved'+i+'" onchange="selectSaved('+i+')">'+bookOptions(true)+'</select><textarea id="d'+i+'" placeholder="Practice deck">'+escapeText(texts[i])+'</textarea></label>').join('')+'<p id="error"></p>'+btn('Start setup','deal()','primary')+btn('Cancel','closeBox()'));
 }
 function deal(){
- try{let t=[$('d0').value,$('d1').value];decks=t.map(parseDeck);texts=t;g=prepareGame(decks);state=view(g,0);me=0;sel=null;closeBox();render()}catch(e){$('error').textContent=e.message}
+ try{let t=[$('d0').value,$('d1').value];t=t.map((v,i)=>v.trim()?v:practice[i]);decks=t.map(parseDeck);texts=t;g=prepareGame(decks);state=view(g,0);me=0;sel=null;closeBox();render()}catch(e){$('error').textContent=e.message}
 }
 function sync(){
  state=view(g,me);if(connected)wire.send(JSON.stringify(view(g,1)));sel=null;render()
@@ -478,7 +499,7 @@ function send(a){
  a.rev=state.rev;
  try{
  if(guest){wire.send(JSON.stringify(a));return}
- move(g,me,a);
+ move(g,!connected&&g.phase==='order'?g.winner:me,a);
  if(!connected&&(a.op==='end'||['order','keep','mulligan'].includes(a.op)))return pass(g.turn);
  sync()
  }catch(e){$('msg').textContent=e.message}
@@ -598,7 +619,11 @@ function paintDeck(){
  return '<div class="entry line"><button class="full choice" onclick="inspectCard('+c.idx+')">'+esc(c.name)+'<br><span class="mono">'+id+'</span></button><button aria-label="Remove '+id+'" onclick="adjust('+c.idx+',-1)">−</button><b>'+q+'</b><button aria-label="Increase '+id+'" onclick="adjust('+c.idx+',1)">+</button></div>'
  }).join('')||'<p>Find a card on the left and press + to add it. Select a card to see its details.</p>';
  $('checks').textContent=[n===50?'50 cards ready':(50-n)+' spaces left',titlesUsed.size>1?'Multiple titles':'',[...draft.values()].some(q=>q>4)?'Check copy limits':''].filter(Boolean).join(' · ');
- $('use1').disabled=$('use2').disabled=n!==50||!!peer
+ for(let i=0;i<2;i++){
+  let b=$('use'+(i+1));b.hidden=!!roomType&&i!==roomType-1;
+  b.disabled=n!==50||!!(peer&&playing);
+  b.textContent=roomType?'Use my deck · P'+(i+1):'Set for P'+(i+1)
+ }
 }
 function adjust(i,by){
  let c=cards[i],v=(draft.get(c.id)||0)+by;
@@ -621,8 +646,8 @@ function saveList(){
  book=next;active=String(i);$('saved').innerHTML=bookOptions();$('saved').value=active;say('Saved on this browser • '+title)
 }
 function equip(i){
- if(countDraft()!==50||peer)return;
- texts[i]=listText(true);decks[i]=parseDeck(texts[i]);say('P'+(i+1)+' deck set for the next deal. Return to the lobby or choose New match.')
+ if(countDraft()!==50||(peer&&playing)||(roomType&&i!==roomType-1))return;
+ texts[i]=listText(true);decks[i]=parseDeck(texts[i]);if(connected){locked[me]=false;announceRoom()}if(!playing)paintRoom();say('P'+(i+1)+' deck set for the next deal. Return to the lobby or choose New match.')
 }
 function selectSaved(i){
  let d=book[$('saved'+i).value];if(d)$('d'+i).value=d.items.map(([id,n])=>n+'x '+itemText(byCode.get(id))).join('\n')
@@ -733,7 +758,7 @@ async function flushPack(p){
 function picture(c){
  let local=art.get(c.id);
  if(!local&&!variants(c).length)return '';
- return '<img alt="'+esc(c.name)+'" title="'+esc(c.name+' · '+c.id)+'" '+(local?'src="'+local+'"':'data-nx="'+c.idx+'" data-print="'+versionFor(c)+'"')+'>'
+ return '<img data-preview="'+c.idx+'" alt="'+esc(c.name)+'" title="'+esc(c.name+' · '+c.id)+'" '+(local?'src="'+local+'"':'data-nx="'+c.idx+'" data-print="'+versionFor(c)+'"')+'>'
 }
 function fillPictures(){
  for(let img of document.querySelectorAll('img[data-nx]')){
@@ -750,7 +775,7 @@ if(typeof MutationObserver!=='undefined')new MutationObserver(fillPictures).obse
 function setPrint(i,n){
  let c=cards[i];chosen.set(c.id,Number(n));
  try{localStorage.setItem('nx.prints',JSON.stringify([...chosen]))}catch{}
- if(builder.open)tiles();render();inspectCard(i)
+ if(builder.open)tiles();if(previewId===i){clearPreview();showPreview(i)}render();inspectCard(i)
 }
 function inspectCard(i){
  detailsIndex=i;let c=cards[i],src=art.get(c.id),items=variants(c),pic=picture(c);
@@ -804,8 +829,8 @@ async function loadImages(files,i){
  $('batch').value=''
 }
 function namedFace(c,rest){
- let style=rest?' rest':'',pic=picture(c);if(pic)return '<div class="card art'+style+'">'+pic+'</div>';
- return '<div class="card'+style+'" title="'+esc(c.name)+'"><span class="nm">'+esc(c.name)+'</span><code>'+c.id+'</code>'+(rest?'REST':'')+'</div>'
+ let style=rest?' rest':'',pic=picture(c);if(pic)return '<div data-preview="'+c.idx+'" class="card art'+style+'">'+pic+'</div>';
+ return '<div data-preview="'+c.idx+'" class="card'+style+'" title="'+esc(c.name)+'"><span class="nm">'+esc(c.name)+'</span><code>'+c.id+'</code>'+(rest?'REST':'')+'</div>'
 }
 readBook();openImages();
 
@@ -815,22 +840,22 @@ let roomType=0,mode=0,locked=[false,false],playing=false,hasMatch=false,remoteDe
 function toTable(){
  $('lobby').hidden=true;$('tableScreen').hidden=false;hasMatch=true;playing=true;render()
 }
-function lobbyHome(){
+function lobbyHome(){clearPreview();
  if(peer){if(confirm('Leave the online match and disconnect?'))location.reload();return}
  playing=false;$('lobby').hidden=false;$('tableScreen').hidden=true;paintRoom()
 }
-function roomDeck(i){return texts[i]?parseDeck(texts[i]):sample()}
+function roomDeck(i){return texts[i]?parseDeck(texts[i]):sample(i)}
 function deckSelector(i){
  const saved=book.map((d,j)=>({j,name:d.name,text:d.items.map(([id,q])=>q+'x '+itemText(byCode.get(id))).join('\n'),valid:d.items.reduce((a,[,n])=>a+n,0)===50&&d.items.every(([id])=>!byCode.get(id).ap)})).filter(d=>d.valid);
  let selected=saved.find(x=>x.text===texts[i]);
- return '<select aria-label="Player '+(i+1)+' deck" onchange="pickDeck('+i+',this.value)">'+option('','Sample deck')+(texts[i]&&!selected?'<option selected value="custom">Equipped deck</option>':'')+saved.map(x=>'<option '+(selected===x?'selected ':'')+'value="'+x.j+'">'+esc(x.name)+'</option>').join('')+'</select>'
+ return '<select aria-label="Player '+(i+1)+' deck" onchange="pickDeck('+i+',this.value)">'+practice.map((v,k)=>'<option value="demo'+k+'" '+((texts[i]||practice[i])===v?'selected':'')+'>Practice · '+practiceNames[k]+'</option>').join('')+(texts[i]&&!practice.includes(texts[i])&&!selected?'<option selected value="custom">Equipped deck</option>':'')+saved.map(x=>'<option '+(selected===x?'selected ':'')+'value="'+x.j+'">'+esc(x.name)+'</option>').join('')+'</select>'
 }
 function pickDeck(i,v){
  if(v==='custom')return;
- texts[i]=v===''?'':book[Number(v)].items.map(([id,n])=>n+'x '+itemText(byCode.get(id))).join('\n');
+ texts[i]=v.startsWith('demo')?practice[Number(v.slice(4))]:book[Number(v)].items.map(([id,n])=>n+'x '+itemText(byCode.get(id))).join('\n');
  decks[i]=roomDeck(i);if(connected){locked[me]=false;announceRoom()}paintRoom()
 }
-function chooseRoom(i){if(peer)return;roomType=i;mode=0;paintRoom()}
+function chooseRoom(i){if(peer)return;if(i===2&&roomType===0&&texts[1]===practice[1]&&texts[0]!==practice[0])texts[1]=texts[0];roomType=i;mode=0;paintRoom()}
 function chooseMode(i){
  if(roomType===2||i===mode)return;
  mode=i;locked=[false,false];remoteDeck=null;announceRoom();paintRoom()
@@ -847,8 +872,8 @@ function paintRoom(){
  const status=local?'Local':locked[i]?'Ready':connected?'Not ready':mine?'You':'Waiting';
  return '<div class="chair"><div class="seatTop"><b>P'+(i+1)+' &nbsp; '+(local?'Player '+(i+1):i?'Guest':'Host')+(!local&&mine?' · You':'')+'</b><small class="'+(locked[i]?'ready':'')+'">'+status+'</small></div>'+(mine?deckSelector(i):'')+'</div>'
  }).join('');
- let hint=local?'Choose saved 50-card decks or try sample decks. Pass the device between turns.':connected?'Both players must be ready. Changing the mode clears both ready checks.':join?'Enter the six-character room code from your friend.':'Create a six-character code to share with one friend.';
- if(!local)hint+=' The host receives both deck lists when you ready up.';
+ let hint=local?'Choose a saved 50-card deck or an illustrated practice deck. Pass the device between turns.':connected?'Both players must be ready. Changing the mode clears both ready checks.':join?'Enter the six-character room code from your friend.':'Create a six-character code to share with one friend.';
+ if(!local)hint+=' Choose your own deck above. Saved decks are local to this browser. The host receives both lists when you ready up.';
  if(mode)hint='This mode is planned. '+(join?'The host must choose Manual to play.':'Select Manual to start a playable match.');
  $('roomHint').textContent=hint;
  const action=(title,fn,disabled=false)=>'<button class="primary" '+(disabled?'disabled ':'')+'onclick="'+fn+'">'+title+'</button>';
@@ -860,12 +885,14 @@ function announceRoom(){
  wire.send(JSON.stringify(guest?{room:'ready',mode,ready:locked[1],deck:locked[1]?roomDeck(1):null}:{room:'settings',mode,locked}))
 }
 function toggleReady(){if(!connected||mode||playing)return;locked[me]=!locked[me];announceRoom();paintRoom()}
+function chLegacy(){locked[1]=false;remoteDeck=null;announceRoom();$('roomHint').textContent='Your friend is using the old text sample deck. Ask them to refresh Arena Nexus and rejoin.'}
 function roomMessage(data){
  if(playing||!connected)return;
  if(guest&&data.room==='settings'&&[0,1,2].includes(data.mode)&&Array.isArray(data.locked)&&data.locked.length===2&&data.locked.every(x=>typeof x==='boolean')){
   mode=data.mode;locked=data.locked;paintRoom()
  }else if(!guest&&data.room==='ready'&&data.mode===mode&&!mode){
   let d=data.deck;
+  if(data.ready&&Array.isArray(d)&&d.length===50&&d.every((v,i)=>typeof v==='string'&&/^(Cinder|Vale|Tempest|Lumen|Dusk|Tide|Glint|Hollow|Ember|Echo) [1-5]$/.test(v))){chLegacy();return}
   if(data.ready&&(!Array.isArray(d)||d.length!==50||!d.every(s=>typeof s==='string'&&s.length<=160&&s.trim())))return;
   locked[1]=data.ready===true;remoteDeck=locked[1]?d:null;announceRoom();paintRoom()
  }
@@ -877,6 +904,25 @@ function beginRoom(){
 }
 $('showcase').innerHTML=['UE01BT/BLC-1-041','UE01ST/BLC-1-104','UEX07BT/AOT-2-067'].map(id=>picture(byCode.get(id))).join('');
 builder.addEventListener?.('close',()=>{if(!playing)paintRoom()});
+let previewId=null;
+function clearPreview(){
+ previewId=null;$('lens').innerHTML='<div class="lensHint"><small>Card preview</small><p>Hover over a card or select it to see the artwork and stats here.</p></div>';
+ $('lens').classList.remove('filled')
+}
+function showPreview(idx){
+ const c=cards[idx];if(!c||!playing||state.phase!=='play'||idx===previewId)return;
+ previewId=idx;
+ $('lens').classList.add('filled');
+ $('lens').innerHTML='<div class="lensTop"><small>Card preview</small>'+btn('Close','clearPreview()')+'</div>'+btn(picture(c)||'View details','inspectCard('+idx+')','largeArt')+'<b>'+esc(c.name)+'</b><small>'+esc(c.id)+'</small><p>'+esc(statLine(c))+'</p>'
+}
+function previewFrom(e){
+ const node=e.target.closest('[data-preview]')||e.target.closest('button')?.querySelector('[data-preview]');
+ if(node)showPreview(Number(node.dataset.preview))
+}
+const field=$('fieldScreen');
+for(const event of ['pointerover','focusin','click'])field.addEventListener(event,previewFrom,true);
+clearPreview();
+
 lobbyHome();
 
 render();
